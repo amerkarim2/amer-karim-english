@@ -541,6 +541,18 @@ html[data-theme="light"] .reader{background:#100e16}
 .setrow .hint{color:var(--text-mute);font-size:11.5px;line-height:1.6}
 .setrow i{font-style:normal;color:var(--text-mute);font-size:18px}
 a.setrow{text-decoration:none;color:inherit}
+.wordcard .fam{margin-top:10px;border-top:1px solid var(--line);padding-top:8px;text-align:start}
+.wordcard .fam summary{cursor:pointer;font-size:11.5px;color:var(--text-mute);font-weight:700;list-style:none}
+.wordcard .fam summary::-webkit-details-marker{display:none}
+.wordcard .fam summary::before{content:"＋ ";opacity:.7}
+.wordcard .fam[open] summary::before{content:"－ "}
+.wordcard .famlist{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.wordcard .famlist span{display:inline-flex;align-items:center;gap:5px;background:var(--card-2);border:1px solid var(--line);border-radius:99px;padding:4px 9px;font-size:11.5px}
+.wordcard .famlist b{font-family:Georgia,serif;font-weight:600}
+.wordcard .famlist i{font-style:normal;color:var(--text-mute);font-size:10px}
+.wordcard .colrow{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px;font-size:11px;color:var(--text-dim);align-items:center}
+.wordcard .colrow em{font-style:normal;color:var(--text-mute);font-size:10.5px;margin-inline-end:2px}
+.wordcard .colrow span{background:rgba(255,255,255,.05);border-radius:6px;padding:2px 6px;font-family:Georgia,serif}
 
 </style>
 </head>
@@ -721,6 +733,100 @@ const ACHIEVEMENTS = [
   {id:'cert',       ic:'🎓', t:'شهادة',          d:'استلم شهادة مستوى'},
   {id:'level_up',   ic:'🚀', t:'مستوى جديد',     d:'افتح مستوى أعلى'}
 ];
+
+/* ===== vocabulary spine: word + family + collocations + opposites =====
+   each: [word, pos, ar, example, family[{w,pos,ar}], collocations[], opposites[]] */
+const SPINE = [
+ ['decide','v','يقرر','She decided to study English.',[['decision','n','قرار'],['decisive','adj','حاسم'],['decisively','adv','بحسم']],['decide to do','decide on'],['hesitate']],
+ ['help','v','يساعد','He helped his friend with the homework.',[['help','n','مساعدة'],['helper','n','مساعد'],['helpful','adj','مفيد'],['helpless','adj','عاجز']],['help someone with','ask for help'],['hinder']],
+ ['use','v','يستخدم','I use my phone every day.',[['use','n','استخدام'],['useful','adj','مفيد'],['useless','adj','غير مفيد'],['user','n','مستخدم']],['use a tool','make use of'],['waste']],
+ ['learn','v','يتعلم','She learns ten words a day.',[['learner','n','متعلّم'],['learning','n','تعلّم'],['learned','adj','متعلَّم']],['learn by heart','learn from'],['forget']],
+ ['read','v','يقرأ','He reads a story every night.',[['reader','n','قارئ'],['reading','n','قراءة'],['readable','adj','مقروء']],['read aloud','read a book'],['write']],
+ ['write','v','يكتب','Write your name here.',[['writer','n','كاتب'],['writing','n','كتابة'],['written','adj','مكتوب']],['write down','write a letter'],['read']],
+ ['speak','v','يتكلم','I want to speak English well.',[['speaker','n','متحدث'],['speech','n','خطاب'],['spoken','adj','منطوق'],['speaking','n','تحدث']],['speak up','speak to someone'],['stay silent']],
+ ['listen','v','يسمع','Listen to the story carefully.',[['listener','n','مستمع'],['listening','n','استماع']],['listen to','listen carefully'],['ignore']],
+ ['begin','v','يبدأ','The story begins at night.',[['beginning','n','بداية'],['beginner','n','مبتدئ']],['begin with','at the beginning'],['end']],
+ ['end','n','نهاية','The end of the story is sad.',[['end','v','ينتهي'],['ending','n','خاتمة'],['endless','adj','بلا نهاية']],['in the end','at the end of'],['beginning']],
+ ['work','v','يعمل','She works in a small school.',[['work','n','عمل'],['worker','n','عامل'],['working','adj','عامل']],['work hard','go to work'],['rest']],
+ ['play','v','يلعب','They play football after school.',[['play','n','مسرحية'],['player','n','لاعب'],['playful','adj','مرِح']],['play a game','play with'],['work']],
+ ['live','v','يعيش','I live in a small city.',[['life','n','حياة'],['living','n','معيشة'],['alive','adj','حي'],['lively','adj','مفعم بالحياة']],['live in','live with'],['die']],
+ ['love','v','يحب','I love reading before bed.',[['love','n','حب'],['lovely','adj','جميل'],['lover','n','محب'],['loving','adj','محبّ']],['love to do','fall in love'],['hate']],
+ ['move','v','يتحرك','The house moved in the wind.',[['move','n','حركة'],['movement','n','حركة'],['moving','adj','مؤثر'],['movable','adj','قابل للحركة']],['move house','move on'],['stay']],
+ ['open','v','يفتح','Open the window, please.',[['open','adj','مفتوح'],['opening','n','افتتاح'],['openly','adv','بصراحة']],['open the door','wide open'],['close']],
+ ['close','v','يغلق','Close your book now.',[['close','adj','قريب'],['closed','adj','مغلق'],['closing','n','إغلاق'],['closely','adv','عن قرب']],['close the door','close to'],['open']],
+ ['care','v','يهتم','She cares about her family.',[['care','n','عناية'],['careful','adj','حذر'],['carefully','adv','بحذر'],['careless','adj','مهمل']],['take care of','care about'],['neglect']],
+ ['hope','v','يأمل','I hope to see you soon.',[['hope','n','أمل'],['hopeful','adj','متفائل'],['hopeless','adj','يائس'],['hopefully','adv','كما نأمل']],['hope for','give up hope'],['despair']],
+ ['fear','n','خوف','The child felt fear in the dark.',[['fear','v','يخاف'],['fearful','adj','خائف'],['fearless','adj','بلا خوف']],['fear of','in fear'],['courage']],
+ ['strong','adj','قوي','He is strong enough to carry it.',[['strength','n','قوة'],['strengthen','v','يقوّي'],['strongly','adv','بقوة']],['strong wind','strong opinion'],['weak']],
+ ['weak','adj','ضعيف','The light was weak.',[['weakness','n','ضعف'],['weaken','v','يُضعف'],['weakly','adv','بضعف']],['weak point','grow weak'],['strong']],
+ ['happy','adj','سعيد','They were happy to meet again.',[['happiness','n','سعادة'],['happily','adv','بسعادة'],['unhappy','adj','تعيس']],['happy about','feel happy'],['sad']],
+ ['sad','adj','حزين','The ending made me sad.',[['sadness','n','حزن'],['sadly','adv','بحزن'],['sadden','v','يحزن']],['feel sad','sad news'],['happy']],
+ ['quick','adj','سريع','She gave a quick answer.',[['quickly','adv','بسرعة'],['quicken','v','يسرّع'],['quickness','n','سرعة']],['quick look','quick answer'],['slow']],
+ ['slow','adj','بطيء','The bus was slow this morning.',[['slowly','adv','ببطء'],['slowness','n','بطء'],['slow down','v','يتباطأ']],['slow down','slow progress'],['fast']],
+ ['careful','adj','حذر','Be careful with the glass.',[['carefully','adv','بحذر'],['carefulness','n','حرص'],['careless','adj','مهمل']],['be careful','careful with'],['careless']],
+ ['easy','adj','سهل','The first chapter is easy.',[['easily','adv','بسهولة'],['ease','n','سهولة'],['easygoing','adj','هادئ الطبع']],['easy to use','take it easy'],['difficult']],
+ ['difficult','adj','صعب','This question is difficult.',[['difficulty','n','صعوبة'],['difficultly','adv','بصعوبة']],['difficult question','find it difficult'],['easy']],
+ ['quiet','adj','هادئ','The room was quiet at night.',[['quietly','adv','بهدوء'],['quietness','n','هدوء'],['quieten','v','يهدّئ']],['keep quiet','quiet place'],['noisy']],
+ ['noise','n','ضوضاء','The noise woke the baby.',[['noisy','adj','صاخب'],['noisily','adv','بضوضاء']],['make noise','loud noise'],['silence']],
+ ['ask','v','يسأل','Ask the teacher for help.',[['question','n','سؤال'],['asking','n','سؤال']],['ask for','ask a question'],['answer']],
+ ['answer','v','يجيب','Answer the question in English.',[['answer','n','إجابة'],['unanswered','adj','بلا إجابة']],['answer a question','answer the phone'],['ask']],
+ ['travel','v','يسافر','They travel by train.',[['travel','n','سفر'],['traveller','n','مسافر'],['travelling','n','ترحال']],['travel abroad','travel light'],['stay']],
+ ['visit','v','يزور','We visit our family every Friday.',[['visit','n','زيارة'],['visitor','n','زائر']],['visit a friend','pay a visit'],[]],
+ ['buy','v','يشتري','I want to buy a jacket.',[['buy','n','شراء'],['buyer','n','مشترٍ'],['buying','n','شراء']],['buy online','buy time'],['sell']],
+ ['sell','v','يبيع','He sells bread in the market.',[['seller','n','بائع'],['sale','n','بيع'],['selling','n','بيع']],['sell out','for sale'],['buy']],
+ ['pay','v','يدفع','I will pay by card.',[['payment','n','دفعة'],['payable','adj','مستحق الدفع']],['pay for','pay cash'],['receive']],
+ ['cost','v','يكلف','How much does it cost?',[['cost','n','تكلفة'],['costly','adj','مكلف']],['cost a lot','at any cost'],[]],
+ ['need','v','يحتاج','I need more practice.',[['need','n','حاجة'],['needy','adj','محتاج'],['needless','adj','بلا داعٍ']],['need help','in need'],[]],
+ ['try','v','يحاول','Try to say it again.',[['try','n','محاولة'],['trying','adj','مجهِد'],['trial','n','تجربة']],['try again','try hard'],['give up']],
+ ['learn by heart','phr','يحفظ غيبًا','He learned the poem by heart.',[['heart','n','قلب'],['by heart','phr','غيبًا']],['learn by heart','know by heart'],[]],
+ ['remember','v','يتذكر','I remember your name.',[['memory','n','ذاكرة'],['memorable','adj','لا يُنسى'],['reminder','n','تذكير']],['remember to','remember well'],['forget']],
+ ['forget','v','ينسى','Do not forget your book.',[['forgetful','adj','كثير النسيان'],['forgetfulness','n','نسيان']],['forget about','never forget'],['remember']],
+ ['understand','v','يفهم','I understand the question now.',[['understanding','n','فهم'],['understandable','adj','مفهوم'],['misunderstand','v','يسيء الفهم']],['understand well','hard to understand'],['confuse']],
+ ['explain','v','يشرح','Can you explain the rule?',[['explanation','n','شرح'],['explanatory','adj','توضيحي']],['explain to','explain clearly'],['confuse']],
+ ['build','v','يبني','They build a new school.',[['building','n','مبنى'],['builder','n','بنّاء'],['built','adj','مبني']],['build up','build a house'],['destroy']],
+ ['break','v','يكسر','Be careful, do not break it.',[['break','n','استراحة'],['broken','adj','مكسور'],['breakable','adj','قابل للكسر']],['break down','take a break'],['fix']],
+ ['change','v','يغيّر','People change over time.',[['change','n','تغيير'],['changeable','adj','متغيّر'],['unchanged','adj','بلا تغيير']],['change your mind','for a change'],['keep']],
+ ['choose','v','يختار','Choose the right answer.',[['choice','n','اختيار'],['choosy','adj','صعب الإرضاء']],['choose between','make a choice'],[]],
+ ['start','v','يبدأ','Start with an easy story.',[['start','n','بداية'],['starter','n','بادئ'],['starting','n','انطلاق']],['start with','from the start'],['finish']],
+ ['finish','v','ينهي','Finish the chapter tonight.',[['finish','n','نهاية'],['finished','adj','منتهٍ']],['finish off','finish work'],['start']],
+ ['win','v','يفوز','Our team can win today.',[['win','n','فوز'],['winner','n','فائز'],['winning','adj','فائز']],['win a prize','win against'],['lose']],
+ ['lose','v','يخسر','Do not lose your keys.',[['loss','n','خسارة'],['loser','n','خاسر'],['lost','adj','مفقود']],['lose weight','lose a game'],['win']],
+ ['meet','v','يقابل','Nice to meet you.',[['meeting','n','اجتماع'],['meeting','n','لقاء']],['meet a friend','meet again'],['leave']],
+ ['give','v','يعطي','Give me a minute, please.',[['gift','n','هدية'],['given','adj','معطى'],['giving','n','عطاء']],['give up','give a hand'],['take']],
+ ['take','v','يأخذ','Take your time.',[['take','n','مأخذ'],['taken','adj','مأخوذ']],['take care','take part'],['give']],
+ ['put','v','يضع','Put the book on the table.',[['put','v','يضع']],['put on','put away'],['remove']],
+ ['find','v','يجد','I cannot find my phone.',[['finding','n','اكتشاف'],['finder','n','مكتشف']],['find out','find a way'],['lose']],
+ ['keep','v','يحفظ','Keep your notes safe.',[['keeper','n','حافظ'],['keeping','n','حفظ']],['keep going','keep in mind'],['lose']],
+ ['bring','v','يجلب','Bring your notebook tomorrow.',[['bring','v','يجلب']],['bring back','bring up'],['take away']],
+ ['send','v','يرسل','Send me the file, please.',[['sender','n','مُرسِل'],['sending','n','إرسال']],['send back','send a message'],['receive']],
+ ['receive','v','يستقبل','I received your message.',[['receiver','n','مستقبِل'],['receipt','n','إيصال'],['reception','n','استقبال']],['receive a gift','receive news'],['send']],
+ ['open the door','phr','يفتح الباب','He opened the door for her.',[['door','n','باب'],['doorman','n','بوّاب']],['open the door','close the door'],[]],
+ ['early','adj','مبكر','I wake up early every day.',[['earlier','adv','في وقت أبكر'],['earliest','adj','الأبكر']],['early morning','arrive early'],['late']],
+ ['late','adj','متأخر','Sorry, I am late.',[['later','adv','لاحقًا'],['latest','adj','الأحدث'],['lateness','n','تأخير']],['late at night','better late'],['early']],
+ ['new','adj','جديد','This is a new word for me.',[['newly','adv','حديثًا'],['newness','n','جِدّة'],['renew','v','يجدد']],['brand new','new friend'],['old']],
+ ['old','adj','قديم','My old book is still useful.',[['older','adj','أكبر'],['oldest','adj','الأقدم'],['oldness','n','قِدَم']],['years old','old friend'],['new']],
+ ['big','adj','كبير','That is a big house.',[['bigger','adj','أكبر'],['biggest','adj','الأكبر'],['bigly','adv','بشكل كبير']],['big problem','big city'],['small']],
+ ['small','adj','صغير','She lives in a small town.',[['smaller','adj','أصغر'],['smallest','adj','الأصغر']],['small talk','small town'],['big']],
+ ['good','adj','جيد','That is a good idea.',[['goodness','n','خير'],['goodly','adj','كبير'],['better','adj','أفضل'],['best','adj','الأفضل']],['good at','good idea'],['bad']],
+ ['bad','adj','سيئ','The weather was bad.',[['badly','adv','بسوء'],['worse','adj','أسوأ'],['worst','adj','الأسوأ']],['bad at','bad news'],['good']]
+];
+
+/* merge into VOCAB: enrich matching entries and add the rest */
+(function mergeSpine(){
+  const byKey = {};
+  VOCAB.forEach(v=>{ byKey[v.lv+':'+v.w] = v; });
+  SPINE.forEach(([w,pos,ar,ex,fam,col,ant])=>{
+    const lv = 'A1';
+    const key = lv+':'+w;
+    const famArr = (fam||[]).map(([fw,fp,fa])=>({w:fw,pos:fp,ar:fa}));
+    if(byKey[key]){
+      Object.assign(byKey[key], {pos, ex: byKey[key].ex || ex, fam: famArr, col: col||[], ant: ant||[]});
+    } else {
+      const entry = {lv, w, ar, pos, ex, fam: famArr, col: col||[], ant: ant||[]};
+      VOCAB.push(entry); byKey[key] = entry;
+    }
+  });
+})();
 
 /* ===== Books — A1 and A2 ===== */
 BOOKS.push(
@@ -2938,6 +3044,12 @@ function viewVocab(){
         </div>
         <div class="word en" dir="ltr" style="text-align:right">${esc(w.w)}</div>
         <div class="ar">${esc(w.ar)}</div>
+        ${w.fam && w.fam.length ? `<details class="fam">
+          <summary>${T('عيلة الكلمة','Word family')}</summary>
+          <div class="famlist">${w.fam.map(f=>`<span><b dir="ltr">${esc(f.w)}</b><i>${esc(f.pos)}</i>${esc(f.ar)}</span>`).join('')}</div>
+          ${w.col && w.col.length ? `<div class="colrow"><em>${T('بتيجي مع','Collocations')}</em>${w.col.map(c=>`<span dir="ltr">${esc(c)}</span>`).join('')}</div>`:''}
+          ${w.ant && w.ant.length ? `<div class="colrow"><em>${T('ضدها','Opposites')}</em>${w.ant.map(c=>`<span dir="ltr">${esc(c)}</span>`).join('')}</div>`:''}
+        </details>`:''}
         <button class="save ${on?'saved':''}" data-act="saveword" data-key="${key}">${on?T('محفوظة ✓','Saved ✓'):T('احفظها','Save it')}</button>
       </div>`}).join('') : `<div class="empty">${T('لا توجد كلمات مطابقة','No matching words')}</div>`}
   </section>`;
