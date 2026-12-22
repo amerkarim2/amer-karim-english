@@ -12,7 +12,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230d0c12'/%3E%3Ctext x='32' y='42' font-family='Georgia,serif' font-size='26' fill='%23f2e8d5' text-anchor='middle'%3EAK%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&family=Fraunces:opsz,wght@9..144,400;9..144,600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
 <style>
 /* ============ Amer Karim — English learning platform ============ */
 :root{
@@ -319,6 +319,10 @@ html[data-theme="light"] .reader{background:#100e16}
 .cond.ok{background:color-mix(in srgb, var(--a2) 18%, var(--paper))}
 .cond.ok .st{color:#4f7a5f}
 .cond svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2.2}
+.certprev{position:relative;background:#fdfbf4;border-radius:10px;overflow:hidden;box-shadow:0 16px 34px -24px rgba(0,0,0,.7);line-height:0}
+.certprev canvas{border-radius:10px}
+.certbtns{display:flex;gap:9px;margin-top:12px}
+.certbtns .btn{flex:1;justify-content:center}
 .certnote{color:var(--paper-dim);font-size:12.8px;line-height:1.7;margin:12px 2px 2px}
 
 /* ---------- exam ---------- */
@@ -1649,16 +1653,14 @@ function viewCerts(){
 
     <div class="certwrap">
       <div class="hd"><span>${T('شهادة','Certificate')} ${lv}</span><span style="color:#8b7f6e;font-size:12.5px">${open?T('صادرة','Issued'):T('مغلقة','Locked')}</span></div>
-      <div class="certpaper ${open?'':'locked'}">
-        <div class="mini">AMER KARIM</div>
-        <div class="ttl">CERTIFICATE OF COMPLETION</div>
-        <div class="nm">${esc(S.name||'Amer')}</div>
-        <div class="lv">LEVEL ${lv} · ${T(lvl(lv).en,lvl(lv).ar).toUpperCase()}</div>
-        <div class="seal">AK</div>
+      <div class="certprev" data-lv="${lv}" data-open="${open?1:0}">
         ${open?'':`<div class="certlock"><span>${IC.lock}${T('مغلقة','Locked')}</span></div>`}
       </div>
       <p class="certnote">${T('هذه هي الشهادة التي تسعى إليها، وتصدر عندما تكتمل كل الشروط أدناه.','This is the certificate you are working towards. It is issued when every condition below is complete.')}</p>
-      ${open? `<a class="btn rose" style="margin-top:10px" href="#" data-act="downloadCert" data-lv="${lv}">${T('حمّل الشهادة','Download the certificate')}</a>`:''}
+      ${open? `<div class="certbtns">
+        <button class="btn rose" data-act="downloadCert" data-lv="${lv}">${T('تحميل PNG · A4','Download PNG · A4')}</button>
+        <button class="btn ghost" data-act="downloadCertPdf" data-lv="${lv}">${T('تحميل PDF · A4','Download PDF · A4')}</button>
+      </div>`:''}
     </div>
 
     ${conds.map(c=>`<div class="cond ${c.ok?'ok':''}">
@@ -1699,6 +1701,7 @@ function render(){
   app.innerHTML = isReader? html : html + bottomnav(nav);
   window.scrollTo(0,0);
   if(isReader) markChapterRead(parts[1], parseInt(parts[2]||0,10));
+  if(root==='certs') mountCertPreview();
   if(root==='vocab'){ const i=$('#vocq'); if(i) i.addEventListener('input',e=>{ S.vocQ=e.target.value; save(); debounceVocab(); }); }
 }
 let vt;
@@ -1708,38 +1711,6 @@ function markChapterRead(id,i){
   const b=bookById(id); if(!b) return;
   const k=readKey(b,i);
   if(!S.read[k]){ S.read[k]=1; save(); }
-}
-
-/* ---------- certificate canvas ---------- */
-function downloadCert(lv){
-  const c=document.createElement('canvas'); const w=1600,h=1130; c.width=w;c.height=h;
-  const x=c.getContext('2d');
-  x.fillStyle='#f7f2e7'; x.fillRect(0,0,w,h);
-  x.strokeStyle='#c9b79a'; x.lineWidth=3; x.strokeRect(46,46,w-92,h-92);
-  x.strokeStyle='#ded0b8'; x.lineWidth=1; x.strokeRect(66,66,w-132,h-132);
-  x.textAlign='center';
-  x.fillStyle='#8b7f6e'; x.font='600 24px Georgia, serif';
-  x.fillText('AMER KARIM', w/2, 190);
-  x.fillStyle='#231e28'; x.font='600 30px Georgia, serif';
-  x.fillText('CERTIFICATE OF COMPLETION', w/2, 300);
-  x.fillStyle='#5c5568'; x.font='24px Georgia, serif';
-  x.fillText('This certificate is presented to', w/2, 380);
-  x.fillStyle='#1d1822'; x.font='600 76px Georgia, serif';
-  x.fillText(S.name||'Amer', w/2, 490);
-  x.fillStyle='#5c5568'; x.font='24px Georgia, serif';
-  x.fillText('for completing level '+lv+' of the English programme', w/2, 560);
-  x.fillStyle='#8b7f6e'; x.font='600 26px Georgia, serif';
-  x.fillText('LEVEL '+lv, w/2, 640);
-  x.beginPath(); x.arc(w/2,790,58,0,Math.PI*2); x.strokeStyle='#c8698a'; x.lineWidth=3; x.stroke();
-  x.fillStyle='#c8698a'; x.font='600 22px Georgia, serif'; x.fillText('AK', w/2, 798);
-  x.fillStyle='#8b7f6e'; x.font='20px Georgia, serif';
-  const d=new Date(); const ds=d.getDate()+'/'+(d.getMonth()+1)+'/'+d.getFullYear();
-  x.fillText(ds, 380, 990); x.fillText('Amer Karim', w-380, 990);
-  x.strokeStyle='#ded0b8'; x.lineWidth=1;
-  x.beginPath(); x.moveTo(250,1006); x.lineTo(510,1006); x.stroke();
-  x.beginPath(); x.moveTo(w-510,1006); x.lineTo(w-250,1006); x.stroke();
-  const a=document.createElement('a'); a.download='Amer-Karim-Certificate-'+lv+'.png'; a.href=c.toDataURL('image/png'); a.click();
-  toast(T('تم تحميل الشهادة','Certificate downloaded'));
 }
 
 /* ---------- events ---------- */
@@ -1836,6 +1807,7 @@ document.addEventListener('click', e=>{
     return;
   }
   if(act==='downloadCert'){ e.preventDefault(); downloadCert(t.dataset.lv); return; }
+  if(act==='downloadCertPdf'){ e.preventDefault(); downloadCertPdf(t.dataset.lv); return; }
 });
 
 function startAudio(pages, bar){
@@ -1878,6 +1850,403 @@ document.documentElement.dataset.theme = S.theme;
 window.addEventListener('hashchange', render);
 window.addEventListener('load', render);
 render();
+
+/* ===== certificate renderer (A4 landscape, print quality) ===== */
+const CERT_W = 1000, CERT_H = 707.1;              /* A4 landscape ratio 1.414 */
+const CERT_SERIF = '"Cormorant Garamond", Georgia, "Times New Roman", serif';
+const CERT_BODY  = 'Georgia, "Times New Roman", serif';
+const CERT_AR    = '"Amiri", "Traditional Arabic", "Times New Roman", serif';
+
+function certGold(x, x0, y0, x1, y1){
+  const g = x.createLinearGradient(x0, y0, x1, y1);
+  g.addColorStop(0.00, '#a37c3c');
+  g.addColorStop(0.20, '#e6cd93');
+  g.addColorStop(0.42, '#c6a059');
+  g.addColorStop(0.60, '#f4e5bb');
+  g.addColorStop(0.80, '#c19a52');
+  g.addColorStop(1.00, '#9a7336');
+  return g;
+}
+
+/* letter-spaced centred text (works everywhere, unlike ctx.letterSpacing) */
+function certTracked(x, text, cx, y, sp, font, color){
+  x.save(); x.font = font; x.fillStyle = color; x.textAlign = 'left'; x.textBaseline = 'alphabetic';
+  const chars = [...text];
+  const ws = chars.map(c => x.measureText(c).width);
+  const total = ws.reduce((a,b)=>a+b,0) + sp*(chars.length-1);
+  let px = cx - total/2;
+  chars.forEach((c,i)=>{ x.fillText(c, px, y); px += ws[i] + sp; });
+  x.restore();
+  return total;
+}
+
+function certRosette(x, cx, cy, R, petals, color, lw, rot){
+  x.save(); x.translate(cx, cy); x.rotate(rot||0); x.beginPath();
+  const n = 560;
+  for(let i=0;i<=n;i++){
+    const t = i/n*Math.PI*2;
+    const r = R*(0.70 + 0.30*Math.cos(petals*t));
+    const px = r*Math.cos(t), py = r*Math.sin(t);
+    i ? x.lineTo(px,py) : x.moveTo(px,py);
+  }
+  x.closePath(); x.strokeStyle = color; x.lineWidth = lw; x.stroke(); x.restore();
+}
+
+function certCorner(x, px, py, sx, sy, gold){
+  x.save(); x.translate(px, py); x.scale(sx, sy);
+  x.strokeStyle = gold; x.fillStyle = gold; x.lineWidth = 0.85; x.lineCap = 'round';
+  x.beginPath(); x.moveTo(0, 40); x.bezierCurveTo(0, 14, 14, 0, 40, 0); x.stroke();
+  x.beginPath(); x.moveTo(3.5, 26); x.bezierCurveTo(3.5, 12, 12, 3.5, 26, 3.5); x.stroke();
+  x.beginPath(); x.moveTo(40, 0); x.bezierCurveTo(54, -7, 68, -5, 76, 2); x.stroke();
+  x.beginPath(); x.moveTo(0, 40); x.bezierCurveTo(-7, 54, -5, 68, 2, 76); x.stroke();
+  x.beginPath(); x.moveTo(12, 12); x.bezierCurveTo(18, 6, 24, 6, 24, 12); x.bezierCurveTo(24, 18, 18, 18, 12, 12); x.fill();
+  x.beginPath(); x.arc(7.5, 7.5, 1.6, 0, 7); x.fill();
+  x.restore();
+}
+
+function certFlourish(x, cx, y, w, gold){
+  x.save();
+  x.strokeStyle = gold; x.fillStyle = gold; x.lineWidth = 1.05; x.lineCap = 'round';
+  x.beginPath();
+  x.moveTo(cx - w/2, y);
+  x.bezierCurveTo(cx - w*0.28, y - 5.5, cx - w*0.14, y + 4.5, cx, y);
+  x.bezierCurveTo(cx + w*0.14, y + 4.5, cx + w*0.28, y - 5.5, cx + w/2, y);
+  x.stroke();
+  x.beginPath(); x.moveTo(cx, y-4.2); x.lineTo(cx+3.4, y); x.lineTo(cx, y+4.2); x.lineTo(cx-3.4, y); x.closePath(); x.fill();
+  x.beginPath(); x.arc(cx - w/2, y, 1.5, 0, 7); x.fill();
+  x.beginPath(); x.arc(cx + w/2, y, 1.5, 0, 7); x.fill();
+  x.restore();
+}
+
+function certRingText(x, text, cx, cy, R, font, color, startAngle){
+  x.save(); x.font = font; x.fillStyle = color; x.textAlign = 'center'; x.textBaseline = 'middle';
+  const chars = [...text];
+  const ws = chars.map(c => x.measureText(c).width);
+  const total = ws.reduce((a,b)=>a+b,0) + 1.1*(chars.length-1);
+  let a = startAngle - total/R/2;
+  chars.forEach((c,i)=>{
+    const da = ws[i]/R, mid = a + da/2;
+    x.save();
+    x.translate(cx + Math.cos(mid)*R, cy + Math.sin(mid)*R);
+    x.rotate(mid + Math.PI/2);
+    x.fillText(c, 0, 0);
+    x.restore();
+    a += da + 1.1/R;
+  });
+  x.restore();
+}
+
+function certSeal(x, cx, cy, R, gold){
+  /* ribbon tails */
+  x.save();
+  x.fillStyle = gold; x.strokeStyle = 'rgba(120,88,40,.55)'; x.lineWidth = 0.4;
+  [-1, 1].forEach(s=>{
+    x.beginPath();
+    x.moveTo(cx + s*R*0.30, cy + R*0.52);
+    x.lineTo(cx + s*R*0.60, cy + R*1.42);
+    x.lineTo(cx + s*R*0.30, cy + R*1.20);
+    x.lineTo(cx + s*R*0.02, cy + R*1.38);
+    x.closePath(); x.fill(); x.stroke();
+  });
+  x.restore();
+
+  /* disc */
+  x.beginPath(); x.arc(cx, cy, R, 0, 7); x.fillStyle = '#fcf7ec'; x.fill();
+  x.lineWidth = 1.5; x.strokeStyle = gold; x.stroke();
+  x.beginPath(); x.arc(cx, cy, R*0.905, 0, 7); x.lineWidth = 0.5; x.stroke();
+  x.beginPath(); x.arc(cx, cy, R*0.62, 0, 7); x.lineWidth = 0.9; x.stroke();
+  for(let i=0;i<72;i++){
+    const a = i/72*Math.PI*2;
+    x.beginPath();
+    x.moveTo(cx + Math.cos(a)*R*0.87, cy + Math.sin(a)*R*0.87);
+    x.lineTo(cx + Math.cos(a)*R*0.90, cy + Math.sin(a)*R*0.90);
+    x.lineWidth = 0.4; x.stroke();
+  }
+  certRingText(x, 'AMER KARIM · ENGLISH PROGRAMME ·', cx, cy, R*0.755,
+               '600 6.1px ' + CERT_SERIF, '#6d5735', -Math.PI/2);
+  x.save();
+  x.font = '600 15.5px ' + CERT_SERIF; x.fillStyle = '#584626';
+  x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.fillText('AK', cx, cy + 1);
+  x.restore();
+  x.beginPath(); x.arc(cx, cy - R*0.34, 0.9, 0, 7); x.arc(cx, cy + R*0.34, 0.9, 0, 7); x.fillStyle = '#8a7042'; x.fill();
+}
+
+function certCrest(x, cx, cy, R, gold){
+  x.save();
+  x.lineWidth = 1.1; x.strokeStyle = gold;
+  x.beginPath(); x.arc(cx, cy, R, 0, 7); x.stroke();
+  x.beginPath(); x.arc(cx, cy, R*0.82, 0, 7); x.lineWidth = 0.45; x.stroke();
+  /* laurel */
+  [-1, 1].forEach(s=>{
+    x.save(); x.translate(cx + s*R*1.18, cy + R*0.55); x.scale(s, 1);
+    x.strokeStyle = gold; x.lineWidth = 0.7;
+    x.beginPath(); x.moveTo(0, 0); x.quadraticCurveTo(6, -R*0.9, 2, -R*1.55); x.stroke();
+    for(let i=0;i<5;i++){
+      const t = i/4, yy = -R*0.25 - t*R*1.2;
+      x.beginPath();
+      x.moveTo(1 + t*4, yy);
+      x.quadraticCurveTo(6 + t*3, yy - 4, 9 + t*2, yy - 1.5);
+      x.quadraticCurveTo(6 + t*3, yy + 2.4, 1 + t*4, yy);
+      x.fillStyle = gold; x.fill();
+    }
+    x.restore();
+  });
+  x.font = '600 13px ' + CERT_SERIF; x.fillStyle = '#584626';
+  x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.fillText('AK', cx, cy + 0.5);
+  x.restore();
+}
+
+function certWrapText(x, text, cx, y, maxW, lh, font, color, rtl){
+  x.save();
+  x.font = font; x.fillStyle = color; x.textAlign = 'center'; x.textBaseline = 'alphabetic';
+  if(rtl) x.direction = 'rtl';
+  const words = text.split(' ');
+  let line = '', yy = y;
+  words.forEach(w=>{
+    const test = line ? line + ' ' + w : w;
+    if(x.measureText(test).width > maxW && line){ x.fillText(line, cx, yy); yy += lh; line = w; }
+    else line = test;
+  });
+  if(line) x.fillText(line, cx, yy);
+  x.restore();
+  return yy;
+}
+
+const CERT_MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+function certFacts(lv){
+  const d = new Date();
+  const books = doneBooks(lv), chapters = lvRead(lv), words = savedOf(lv).length, exam = examOf(lv);
+  const name = (S.name || 'Amer').trim();
+  let h = 0; const seed = name + lv + d.toISOString().slice(0,10);
+  for(let i=0;i<seed.length;i++) h = (h*31 + seed.charCodeAt(i)) >>> 0;
+  const id = 'AK-' + lv + '-' + d.getFullYear() + String(d.getMonth()+1).padStart(2,'0') + String(d.getDate()).padStart(2,'0')
+           + '-' + h.toString(36).toUpperCase().slice(0,4).padEnd(4,'0');
+  return {
+    name, lv, books, chapters, words, exam,
+    levelEn: lvl(lv).en, levelAr: lvl(lv).ar,
+    dateEn: d.getDate() + ' ' + CERT_MONTHS[d.getMonth()] + ' ' + d.getFullYear(),
+    dateAr: d.getDate() + ' ' + ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'][d.getMonth()] + ' ' + d.getFullYear(),
+    id
+  };
+}
+
+function drawCert(x, lv, opts){
+  const locked = !!(opts && opts.locked);
+  const F = certFacts(lv);
+  const gold = certGold(x, 0, 0, CERT_W, CERT_H);
+
+  /* paper */
+  x.fillStyle = '#fdfbf4'; x.fillRect(0, 0, CERT_W, CERT_H);
+  const vg = x.createRadialGradient(500, 340, 140, 500, 340, 640);
+  vg.addColorStop(0, 'rgba(255,255,255,0)');
+  vg.addColorStop(1, 'rgba(174,146,100,0.13)');
+  x.fillStyle = vg; x.fillRect(0, 0, CERT_W, CERT_H);
+  for(let i=0;i<1500;i++){
+    x.fillStyle = 'rgba(122,96,58,' + (Math.random()*0.045).toFixed(3) + ')';
+    x.fillRect(Math.random()*CERT_W, Math.random()*CERT_H, 0.75, 0.75);
+  }
+
+  /* guilloche watermark */
+  x.save();
+  for(let i=0;i<5;i++){
+    certRosette(x, 500, 348, 176 - i*17, 18 + i*4, 'rgba(160,128,70,0.075)', 0.5, i*0.12);
+  }
+  certRosette(x, 500, 348, 240, 36, 'rgba(160,128,70,0.055)', 0.45, 0);
+  certRosette(x, 148, 168, 46, 14, 'rgba(160,128,70,0.10)', 0.45, 0.3);
+  certRosette(x, 852, 168, 46, 14, 'rgba(160,128,70,0.10)', 0.45, 0.3);
+  certRosette(x, 148, 556, 46, 14, 'rgba(160,128,70,0.10)', 0.45, 0.3);
+  certRosette(x, 852, 556, 46, 14, 'rgba(160,128,70,0.10)', 0.45, 0.3);
+  x.restore();
+
+  /* frames */
+  x.strokeStyle = gold; x.lineWidth = 1.7; x.strokeRect(26, 26, CERT_W-52, CERT_H-52);
+  x.lineWidth = 0.5; x.strokeRect(31.5, 31.5, CERT_W-63, CERT_H-63);
+  x.strokeStyle = 'rgba(150,118,66,0.45)'; x.lineWidth = 0.35;
+  x.strokeRect(44, 44, CERT_W-88, CERT_H-88);
+  certCorner(x, 44, 44, 1, 1, gold);
+  certCorner(x, CERT_W-44, 44, -1, 1, gold);
+  certCorner(x, 44, CERT_H-44, 1, -1, gold);
+  certCorner(x, CERT_W-44, CERT_H-44, -1, -1, gold);
+
+  /* header crest + wordmark */
+  certCrest(x, 500, 78, 13, gold);
+  certTracked(x, 'AMER KARIM', 500, 122, 6.4, '600 12.5px ' + CERT_SERIF, '#3a2f21');
+  certTracked(x, 'ENGLISH PROGRAMME', 500, 136, 3.2, '500 6.6px ' + CERT_SERIF, '#8b7550');
+  x.save();
+  x.strokeStyle = gold; x.lineWidth = 0.6;
+  x.beginPath(); x.moveTo(360, 150); x.lineTo(484, 150); x.stroke();
+  x.beginPath(); x.moveTo(516, 150); x.lineTo(640, 150); x.stroke();
+  x.beginPath(); x.moveTo(500, 145.4); x.lineTo(503.6, 150); x.lineTo(500, 154.6); x.lineTo(496.4, 150); x.closePath();
+  x.fillStyle = gold; x.fill();
+  x.restore();
+
+  /* title */
+  x.save();
+  x.font = '600 44px ' + CERT_SERIF; x.textAlign = 'center';
+  x.fillStyle = 'rgba(255,253,246,0.95)'; x.fillText('CERTIFICATE', 500.6, 208.6);
+  x.fillStyle = '#241d15'; x.fillText('CERTIFICATE', 500, 208);
+  x.restore();
+  certTracked(x, 'OF COMPLETION', 500, 232, 9.5, '600 12px ' + CERT_SERIF, '#6d5b3c');
+  x.save();
+  x.font = '400 15px ' + CERT_AR; x.fillStyle = '#6d5b3c'; x.textAlign = 'center'; x.direction = 'rtl';
+  x.fillText('شهادة إتمام', 500, 254);
+  x.restore();
+
+  /* name */
+  x.save();
+  x.font = '400 13px ' + CERT_BODY; x.fillStyle = '#6b6055'; x.textAlign = 'center';
+  x.fillText('This is to certify that', 500, 290);
+  x.restore();
+
+  x.save();
+  x.font = '500 54px ' + CERT_SERIF;
+  x.fillStyle = locked ? 'rgba(36,29,21,0.34)' : '#1d1710';
+  x.textAlign = 'center'; x.textBaseline = 'alphabetic';
+  x.fillText(F.name, 500, 346);
+  x.restore();
+  certFlourish(x, 500, 366, 250, gold);
+
+  /* statement */
+  const en = 'has successfully completed Level ' + F.lv + ' — ' + F.levelEn + ' of the Amer Karim English Programme, '
+    + 'reading ' + F.books + ' complete ' + (F.books === 1 ? 'story' : 'stories') + ' across ' + F.chapters + ' chapters, '
+    + 'mastering ' + F.words + ' words of level vocabulary, and passing the Level ' + F.lv + ' examination with ' + F.exam + '%.';
+  const y1 = certWrapText(x, en, 500, 396, 620, 18.5, '400 12.6px ' + CERT_BODY, '#463d31', false);
+
+  const ar = 'أتمّ بنجاح مستوى ' + F.lv + ' — ' + F.levelAr + ' في برنامج Amer Karim لتعلّم الإنجليزية بالقراءة، '
+    + 'بعد قراءة ' + F.books + ' قصص كاملة في ' + F.chapters + ' فصلًا، وحفظ ' + F.words + ' كلمة من مفردات المستوى، '
+    + 'واجتياز اختبار المستوى بنتيجة ' + F.exam + '٪.';
+  certWrapText(x, ar, 500, y1 + 26, 600, 19.5, '400 12.6px ' + CERT_AR, '#4d4437', true);
+
+  /* footer: signature / seal / date */
+  const fy = 604;
+  x.save();
+  x.font = '400 21px ' + CERT_SERIF; x.fillStyle = '#2a2118'; x.textAlign = 'center';
+  x.fillText('Amer Karim', 206, fy - 12);
+  x.strokeStyle = gold; x.lineWidth = 0.6;
+  x.beginPath(); x.moveTo(146, fy + 4); x.lineTo(266, fy + 4); x.stroke();
+  certTracked(x, 'AMER KARIM', 206, fy + 20, 2.6, '600 7.4px ' + CERT_SERIF, '#4a3c26');
+  certTracked(x, 'FOUNDER & INSTRUCTOR', 206, fy + 32, 1.9, '400 6.4px ' + CERT_SERIF, '#8b7550');
+  x.restore();
+
+  certSeal(x, 500, 584, 40, gold);
+
+  x.save();
+  x.textAlign = 'center';
+  certTracked(x, 'DATE', 794, fy - 22, 2.4, '600 6.6px ' + CERT_SERIF, '#8b7550');
+  x.font = '400 12.4px ' + CERT_BODY; x.fillStyle = '#2a2118';
+  x.fillText(F.dateEn, 794, fy - 6);
+  x.strokeStyle = 'rgba(150,118,66,0.5)'; x.lineWidth = 0.5;
+  x.beginPath(); x.moveTo(734, fy + 2); x.lineTo(854, fy + 2); x.stroke();
+  certTracked(x, 'CERTIFICATE ID', 794, fy + 18, 2.4, '600 6.6px ' + CERT_SERIF, '#8b7550');
+  x.font = '400 10px ' + CERT_BODY; x.fillStyle = '#4a3c26';
+  x.fillText(F.id, 794, fy + 32);
+  x.restore();
+
+  /* arabic micro-line at the very bottom */
+  x.save();
+  x.font = '400 7.6px ' + CERT_AR; x.fillStyle = 'rgba(90,74,46,0.75)';
+  x.textAlign = 'center'; x.direction = 'rtl';
+  x.fillText('صادرة عن برنامج Amer Karim لتعلّم الإنجليزية بالقراءة · ' + F.dateAr, 500, 660);
+  x.restore();
+}
+
+function certCanvas(W, lv, opts){
+  const scale = W / CERT_W;
+  const c = document.createElement('canvas');
+  c.width = Math.round(W);
+  c.height = Math.round(CERT_H * scale);
+  const x = c.getContext('2d');
+  x.save(); x.scale(scale, scale);
+  drawCert(x, lv, opts || {});
+  x.restore();
+  return c;
+}
+
+/* ---------- PDF (single A4-landscape JPEG page) ---------- */
+function buildCertPdf(jpeg, iw, ih){
+  const enc = new TextEncoder();
+  const out = []; let pos = 0;
+  const w = b => { const u8 = typeof b === 'string' ? enc.encode(b) : b; out.push(u8); pos += u8.length; };
+  const off = [];
+  const PW = 841.89, PH = Math.round(841.89 * ih / iw * 100) / 100;
+  w('%PDF-1.4\n%\u00e2\u00e3\u00cf\u00d3\n');
+  off[1] = pos; w('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+  off[2] = pos; w('2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n');
+  off[3] = pos; w('3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + PW + ' ' + PH +
+    '] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>\nendobj\n');
+  off[4] = pos;
+  w('4 0 obj\n<< /Type /XObject /Subtype /Image /Width ' + iw + ' /Height ' + ih +
+    ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + jpeg.length + ' >>\nstream\n');
+  w(jpeg); w('\nendstream\nendobj\n');
+  const content = 'q ' + PW + ' 0 0 ' + PH + ' 0 0 cm /Im0 Do Q\n';
+  off[5] = pos;
+  w('5 0 obj\n<< /Length ' + content.length + ' >>\nstream\n' + content + 'endstream\nendobj\n');
+  const xref = pos;
+  let x = 'xref\n0 6\n0000000000 65535 f \n';
+  for(let i=1;i<=5;i++) x += String(off[i]).padStart(10,'0') + ' 00000 n \n';
+  x += 'trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF\n';
+  w(x);
+  return new Blob(out, { type: 'application/pdf' });
+}
+
+function certSaveBlob(blob, filename){
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url), 4000);
+}
+
+async function certReady(){
+  try { if(document.fonts && document.fonts.ready) await document.fonts.ready; } catch(e){}
+  try { if(document.fonts) await Promise.all([
+    document.fonts.load('500 54px "Cormorant Garamond"'),
+    document.fonts.load('600 44px "Cormorant Garamond"'),
+    document.fonts.load('400 12.6px "Amiri"'),
+    document.fonts.load('400 12.6px Georgia')
+  ]); } catch(e){}
+}
+
+async function downloadCert(lv){
+  toast(T('جاري تحضير الشهادة…','Preparing the certificate…'));
+  await certReady();
+  const c = certCanvas(3508, lv, {});
+  c.toBlob(b=>{
+    if(!b){ toast(T('تعذر إنشاء الملف','Could not create the file')); return; }
+    certSaveBlob(b, 'Amer-Karim-Certificate-' + lv + '-A4.png');
+    toast(T('تم تحميل الشهادة PNG','Certificate PNG downloaded'));
+  }, 'image/png');
+}
+
+async function downloadCertPdf(lv){
+  toast(T('جاري تحضير ملف PDF…','Preparing the PDF…'));
+  await certReady();
+  const c = certCanvas(3508, lv, {});
+  c.toBlob(async b=>{
+    if(!b){ toast(T('تعذر إنشاء الملف','Could not create the file')); return; }
+    const jpeg = new Uint8Array(await b.arrayBuffer());
+    const pdf = buildCertPdf(jpeg, c.width, c.height);
+    certSaveBlob(pdf, 'Amer-Karim-Certificate-' + lv + '-A4.pdf');
+    toast(T('تم تحميل الشهادة PDF','Certificate PDF downloaded'));
+  }, 'image/jpeg', 0.93);
+}
+
+function mountCertPreview(){
+  const el = $('.certprev'); if(!el) return;
+  const lv = el.dataset.lv, open = el.dataset.open === '1';
+  const draw = ()=>{
+    const box = el.clientWidth || 320;
+    const W = Math.min(1500, Math.max(900, Math.round(box * 2.4)));
+    const c = certCanvas(W, lv, { locked: !open });
+    c.style.width = '100%'; c.style.height = 'auto'; c.style.display = 'block';
+    el.innerHTML = ''; el.appendChild(c);
+  };
+  if(document.fonts && document.fonts.ready){ document.fonts.ready.then(()=>setTimeout(draw, 30)); }
+  else draw();
+}
 
 </script>
 </body>
