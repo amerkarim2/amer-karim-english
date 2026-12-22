@@ -2106,10 +2106,7 @@ function drawCert(x, lv, opts){
   x.fillStyle = '#241d15'; x.fillText('CERTIFICATE', 500, 208);
   x.restore();
   certTracked(x, 'OF COMPLETION', 500, 232, 9.5, '600 12px ' + CERT_SERIF, '#6d5b3c');
-  x.save();
-  x.font = '400 15px ' + CERT_AR; x.fillStyle = '#6d5b3c'; x.textAlign = 'center'; x.direction = 'rtl';
-  x.fillText('شهادة إتمام', 500, 254);
-  x.restore();
+  certTracked(x, 'LEVEL ' + F.lv + '  ·  ' + F.levelEn.toUpperCase(), 500, 256, 3.4, '600 8.6px ' + CERT_SERIF, '#6d5b3c');
 
   /* name */
   x.save();
@@ -2129,19 +2126,14 @@ function drawCert(x, lv, opts){
   const en = 'has successfully completed Level ' + F.lv + ' — ' + F.levelEn + ' of the Amer Karim English Programme, '
     + 'reading ' + F.books + ' complete ' + (F.books === 1 ? 'story' : 'stories') + ' across ' + F.chapters + ' chapters, '
     + 'mastering ' + F.words + ' words of level vocabulary, and passing the Level ' + F.lv + ' examination with ' + F.exam + '%.';
-  const y1 = certWrapText(x, en, 500, 398, 648, 19, '400 13.2px ' + CERT_BODY, '#463d31', false);
-
-  const ar = 'أتمّ بنجاح مستوى ' + F.lv + ' — ' + F.levelAr + ' في برنامج Amer Karim لتعلّم الإنجليزية بالقراءة، '
-    + 'بعد قراءة ' + F.books + ' قصص كاملة في ' + F.chapters + ' فصلًا، وحفظ ' + F.words + ' كلمة من مفردات المستوى، '
-    + 'واجتياز اختبار المستوى بنتيجة ' + F.exam + '٪.';
-  const y2 = certWrapText(x, ar, 500, y1 + 27, 620, 20, '400 13.4px ' + CERT_AR, '#4d4437', true);
+  const y1 = certWrapText(x, en, 500, 402, 690, 20.5, '400 13.6px ' + CERT_BODY, '#463d31', false);
 
   /* closing line */
   x.save();
   x.strokeStyle = 'rgba(150,118,66,0.35)'; x.lineWidth = 0.4;
-  x.beginPath(); x.moveTo(330, y2 + 34); x.lineTo(670, y2 + 34); x.stroke();
+  x.beginPath(); x.moveTo(330, y1 + 44); x.lineTo(670, y1 + 44); x.stroke();
   x.font = 'italic 400 10.4px ' + CERT_BODY; x.fillStyle = 'rgba(90,74,46,0.8)'; x.textAlign = 'center';
-  x.fillText('Issued electronically through the Amer Karim English Programme', 500, y2 + 50);
+  x.fillText('Issued electronically through the Amer Karim English Programme', 500, y1 + 60);
   x.restore();
 
   /* footer: signature / seal / date */
@@ -2170,11 +2162,7 @@ function drawCert(x, lv, opts){
   x.restore();
 
   /* arabic micro-line at the very bottom */
-  x.save();
-  x.font = '400 7.6px ' + CERT_AR; x.fillStyle = 'rgba(90,74,46,0.75)';
-  x.textAlign = 'center'; x.direction = 'rtl';
-  x.fillText('صادرة عن برنامج Amer Karim لتعلّم الإنجليزية بالقراءة · ' + F.dateAr, 500, 660);
-  x.restore();
+  certTracked(x, 'AMER KARIM  ·  ENGLISH PROGRAMME  ·  ' + F.id, 500, 661, 2.1, '500 6.4px ' + CERT_SERIF, 'rgba(90,74,46,0.8)');
 }
 
 function certCanvas(W, lv, opts){
