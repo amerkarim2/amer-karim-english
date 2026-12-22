@@ -553,6 +553,15 @@ a.setrow{text-decoration:none;color:inherit}
 .wordcard .colrow{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px;font-size:11px;color:var(--text-dim);align-items:center}
 .wordcard .colrow em{font-style:normal;color:var(--text-mute);font-size:10.5px;margin-inline-end:2px}
 .wordcard .colrow span{background:rgba(255,255,255,.05);border-radius:6px;padding:2px 6px;font-family:Georgia,serif}
+.vok,.vbad{background:var(--card);border:1px solid var(--line);border-radius:var(--r-md);padding:16px;margin-top:14px}
+.vok{border-color:color-mix(in srgb,var(--a2) 55%,transparent);background:color-mix(in srgb,var(--a2) 12%,var(--card))}
+.vbad{border-color:color-mix(in srgb,#b4585c 45%,transparent)}
+.vh{font-weight:800;font-size:15px;margin-bottom:10px}
+.vok .vh{color:var(--a2)}
+.vbad .vh{color:#e08b8b}
+.vrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:13px}
+.vrow span{color:var(--text-mute)}
+.vrow b.ok{color:var(--a2)}
 
 </style>
 </head>
@@ -1548,16 +1557,40 @@ function certWrapText(x, text, cx, y, maxW, lh, font, color, rtl){
   return yy;
 }
 
+const CERT_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+function certHash(str){
+  let h = 2166136261 >>> 0;
+  for(let i=0;i<str.length;i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+  return h >>> 0;
+}
+function certMakeCode(name, lv, day){
+  const seed = String(name).trim().toUpperCase() + '|' + lv + '|' + day;
+  let h = certHash(seed);
+  let chk = '';
+  for(let i=0;i<5;i++){ chk += CERT_ALPHABET[h % 32]; h = Math.floor(h / 32) + certHash(chk + i); }
+  return 'AK-' + lv + '-' + day + '-' + chk;
+}
+function certCheckCode(code){
+  const m = String(code||'').trim().toUpperCase().match(/^AK-([A-C][12])-(\d{8})-([A-Z2-9]{5})$/);
+  if(!m) return { ok:false, reason:'format' };
+  const lv = m[1], day = m[2], chk = m[3];
+  const d = new Date(+day.slice(0,4), +day.slice(4,6)-1, +day.slice(6,8));
+  const rec = (S.issued && S.issued[code.toUpperCase()]) || null;
+  if(rec){
+    return { ok: certMakeCode(rec.name, rec.lv, rec.day) === code.toUpperCase(),
+             name: rec.name, lv: rec.lv, day: rec.day, date: d, issuedHere:true };
+  }
+  return { ok:false, reason:'unknown', lv, day, date:d };
+}
+
 const CERT_MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 
 function certFacts(lv){
   const d = new Date();
   const books = doneBooks(lv), chapters = lvRead(lv), words = savedOf(lv).length, exam = examOf(lv);
   const name = ((S.certName || S.name || 'Amer')).trim();
-  let h = 0; const seed = name + lv + d.toISOString().slice(0,10);
-  for(let i=0;i<seed.length;i++) h = (h*31 + seed.charCodeAt(i)) >>> 0;
-  const id = 'AK-' + lv + '-' + d.getFullYear() + String(d.getMonth()+1).padStart(2,'0') + String(d.getDate()).padStart(2,'0')
-           + '-' + h.toString(36).toUpperCase().slice(0,4).padEnd(4,'0');
+  const day = d.getFullYear() + String(d.getMonth()+1).padStart(2,'0') + String(d.getDate()).padStart(2,'0');
+  const id = certMakeCode(name, lv, day);
   return {
     name, lv, books, chapters, words, exam,
     levelEn: lvl(lv).en, levelAr: lvl(lv).ar,
@@ -1675,7 +1708,7 @@ function drawCert(x, lv, opts){
   x.strokeStyle = 'rgba(150,118,66,0.5)'; x.lineWidth = 0.5;
   x.beginPath(); x.moveTo(734, fy + 2); x.lineTo(854, fy + 2); x.stroke();
   certTracked(x, 'CERTIFICATE ID', 794, fy + 18, 2.4, '600 6.6px ' + CERT_SERIF, '#8b7550');
-  x.font = '400 10px ' + CERT_BODY; x.fillStyle = '#4a3c26';
+  x.font = '600 9.6px ' + CERT_BODY; x.fillStyle = '#4a3c26';
   x.fillText(F.id, 794, fy + 32);
   x.restore();
 
@@ -1741,6 +1774,7 @@ async function certReady(){
 }
 
 async function downloadCert(lv){
+  certRecordIssued(lv);
   toast(T('جاري تحضير الشهادة…','Preparing the certificate…'));
   await certReady();
   const c = certCanvas(3508, lv, {});
@@ -1797,6 +1831,51 @@ function openCertZoom(lv){
   };
   certReady().then(()=>setTimeout(draw, 30));
   z.addEventListener('click', ev=>{ if(ev.target === z) { z.remove(); document.body.style.overflow=''; } });
+}
+
+/* ---------- issuance record + verification ---------- */
+function certRecordIssued(lv){
+  const F = certFacts(lv);
+  if(!S.issued) S.issued = {};
+  const day = F.id.split('-')[2];
+  S.issued[F.id] = { name: F.name, lv: F.lv, day, at: new Date().toISOString() };
+  save();
+  return F.id;
+}
+
+function viewVerify(code){
+  const q = code || (location.hash.split('?c=')[1] || '');
+  const res = q ? certCheckCode(q) : null;
+  const months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const fmt = d => d ? d.getDate() + ' ' + months[d.getMonth()] + ' ' + d.getFullYear() : '';
+  return `<section class="screen">
+    ${topbar()}
+    <h1 class="h1">${T('تحقّق من شهادة','Verify a certificate')}</h1>
+    <p class="sub">${T('اكتب كود الشهادة المطبوع عليها، أو افتح رابط الـQR اللي عليها.','Enter the code printed on the certificate, or open the QR link on it.')}</p>
+
+    <div class="setgrp" style="margin-top:14px">
+      <div class="setrow col">
+        <b>${T('كود الشهادة','Certificate code')}</b>
+        <input class="tin" id="vcode" dir="ltr" placeholder="AK-A1-20261222-XXXXX" value="${esc(q)}" autocomplete="off">
+        <button class="btn primary sm" data-act="verifyRun">${T('تحقّق','Verify')}</button>
+      </div>
+    </div>
+
+    ${res ? (res.ok ? `
+      <div class="vok">
+        <div class="vh">✓ ${T('شهادة صحيحة','Valid certificate')}</div>
+        <div class="vrow"><span>${T('الاسم كما هو مطبوع','Name as printed')}</span><b dir="ltr">${esc(res.name)}</b></div>
+        <div class="vrow"><span>${T('المستوى','Level')}</span><b>${esc(res.lv)} · ${esc(lvl(res.lv).ar)}</b></div>
+        <div class="vrow"><span>${T('تاريخ الإصدار','Issue date')}</span><b dir="ltr">${esc(fmt(res.date))}</b></div>
+        <div class="vrow"><span>${T('الحالة','Status')}</span><b class="ok">${T('سارية','Valid')}</b></div>
+        <p class="spknote">${T('التحقق ده على سجلات برنامج Amer Karim نفسه على الجهاز اللي أصدر الشهادة، وليس اعتمادًا من جهة خارجية.','This check runs against the Amer Karim programme’s own record on the device that issued it. It is not an external accreditation.')}</p>
+      </div>` : `
+      <div class="vbad">
+        <div class="vh">✕ ${T('الكود غير موجود في سجلات هذا الجهاز','This code is not in this device’s records')}</div>
+        <p>${T('الكود اللي اتكتب مش مطابق لشهادة صادرة من هنا. راجع الكود، أو افتح الشهادة من صفحة الشهادات لو انت صاحبها.','The code does not match a certificate issued here. Check it, or open it from the certificates page if it is yours.')}</p>
+        <p class="spknote">${T('التحقق على سجلات البرنامج نفسه فقط، ومش اعتماد من جهة خارجية.','Verification is against the programme’s own records only, not an external accreditation.')}</p>
+      </div>`) : ''}
+  </section>`;
 }
 
 /* ===== speaking: conversation + word-by-word pronunciation ===== */
@@ -3230,6 +3309,7 @@ function render(){
   else if(root==='drill'){ html=viewDrill(); nav='#/vocab'; }
   else if(root==='review'){ html=viewReview(); nav='#/vocab'; }
   else if(root==='challenge'){ html=viewChallenge(); nav='#/vocab'; }
+  else if(root==='verify'){ html=viewVerify(parts[1]); nav='#/home'; }
   else if(root==='me'){ html=viewMe(); nav='#/home'; }
   else if(root==='stats'){ html=viewStats(); nav='#/home'; }
   else if(root==='settings'){ html=viewSettings(); nav='#/home'; }
@@ -3354,6 +3434,7 @@ document.addEventListener('click', e=>{
   if(sayEl){ e.preventDefault(); spkSay(sayEl.dataset.say, parseFloat(sayEl.dataset.rate||'0.95')); return; }
   const rtEl = e.target.closest('[data-retry]');
   if(rtEl){ e.preventDefault(); spkRetryWord(rtEl.dataset.retry, rtEl); return; }
+  if(act==='verifyRun'){ e.preventDefault(); const v=($('#vcode')?.value||'').trim(); location.hash='#/verify/'+encodeURIComponent(v); return; }
   if(act==='saveMeName'){ e.preventDefault(); meSaveName(); return; }
   if(act==='saveMeCert'){ e.preventDefault(); meSaveCert(); return; }
   if(act==='pickPhoto'){ e.preventDefault(); mePickPhoto(); return; }
