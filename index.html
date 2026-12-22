@@ -1162,8 +1162,8 @@ const CONDS = lv => {
   const exam = examOf(lv);
   return [
     { ok: read>=total, ar:`كل فصول المستوى`, en:`All chapters in the level`, st:`${read} ${T('من','of')} ${total}` },
-    { ok: books>=needBooks, ar:`اقرأ ${needBooks} من قصص المستوى`, en:`Read ${needBooks} stories in the level`, st:`${books} ${T('من','of')} ${needBooks}` },
-    { ok: words>=needWords, ar:`احفظ ${needWords} من كلمات المستوى`, en:`Save ${needWords} level words`, st:`${words} ${T('من','of')} ${needWords}` },
+    { ok: books>=needBooks, ar:`اقرأ ${needBooks} من قصص المستوى`, en:`Read ${needBooks} stories in the level`, st:`${Math.min(books,needBooks)} ${T('من','of')} ${needBooks}` },
+    { ok: words>=needWords, ar:`احفظ ${needWords} من كلمات المستوى`, en:`Save ${needWords} level words`, st:`${Math.min(words,needWords)} ${T('من','of')} ${needWords}` },
     { ok: exam>=70, ar:`نتيجة اختبار ${lv}`, en:`${lv} exam score`, st:`${exam}%` }
   ];
 };
