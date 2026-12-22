@@ -1429,7 +1429,7 @@ function viewStory(id){
         <div class="kick">${T('اكمل من هنا','Continue from here')}</div>
         <div class="en-t" dir="ltr" style="text-align:right">${esc(ch.en)}</div>
         <div class="ar-t">${esc(ch.ar)}</div>
-        <div class="min">${Math.max(1,Math.round(ch.pages.join(' ').split(/\s+/).length/120))} ${T('دقيقة','min')}</div>
+        <div class="min"><span dir="ltr" style="unicode-bidi:isolate">${Math.max(1,Math.round(ch.pages.join(' ').split(/\s+/).length/120))}</span> ${T('دقيقة','min')}</div>
       </div>
       <div class="acts">
         <a class="btn primary" href="#/read/${b.id}/${nextIdx}">${T('اكمل القراءة','Continue reading')} ${IC.arrow}</a>
@@ -1459,7 +1459,7 @@ function viewReader(id,idx){
     <div class="rprog"><i style="width:${Math.round((i)/b.chapters.length*100)}%"></i></div>
     <div class="rbody">
       <div class="rimg"><img src="${IMG[c.img||b.img]}" alt=""></div>
-      <div class="pagecount">${esc(c.ar)} · ${esc(c.en)}</div>
+      <div class="pagecount">${esc(c.ar)} · <span dir="ltr" style="unicode-bidi:isolate">${esc(c.en)}</span></div>
       <div class="rtext">${c.pages.map(p=>`<p>${esc(p)}</p>`).join('')}</div>
       <button class="qbtn" data-act="chapterQuiz" data-book="${b.id}" data-ch="${i}">${T('اسئلة الفصل','Chapter questions')} ${IC.arrow}</button>
       <div style="height:26px"></div>
