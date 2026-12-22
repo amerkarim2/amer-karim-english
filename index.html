@@ -2097,8 +2097,8 @@ function drawCert(x, lv, opts){
 
   /* name */
   x.save();
-  x.font = '400 13px ' + CERT_BODY; x.fillStyle = '#6b6055'; x.textAlign = 'center';
-  x.fillText('This is to certify that', 500, 290);
+  x.font = 'italic 400 15px ' + CERT_SERIF; x.fillStyle = '#6b6055'; x.textAlign = 'center';
+  x.fillText('This is to certify that', 500, 291);
   x.restore();
 
   x.save();
@@ -2113,18 +2113,26 @@ function drawCert(x, lv, opts){
   const en = 'has successfully completed Level ' + F.lv + ' — ' + F.levelEn + ' of the Amer Karim English Programme, '
     + 'reading ' + F.books + ' complete ' + (F.books === 1 ? 'story' : 'stories') + ' across ' + F.chapters + ' chapters, '
     + 'mastering ' + F.words + ' words of level vocabulary, and passing the Level ' + F.lv + ' examination with ' + F.exam + '%.';
-  const y1 = certWrapText(x, en, 500, 396, 620, 18.5, '400 12.6px ' + CERT_BODY, '#463d31', false);
+  const y1 = certWrapText(x, en, 500, 398, 648, 19, '400 13.2px ' + CERT_BODY, '#463d31', false);
 
   const ar = 'أتمّ بنجاح مستوى ' + F.lv + ' — ' + F.levelAr + ' في برنامج Amer Karim لتعلّم الإنجليزية بالقراءة، '
     + 'بعد قراءة ' + F.books + ' قصص كاملة في ' + F.chapters + ' فصلًا، وحفظ ' + F.words + ' كلمة من مفردات المستوى، '
     + 'واجتياز اختبار المستوى بنتيجة ' + F.exam + '٪.';
-  certWrapText(x, ar, 500, y1 + 26, 600, 19.5, '400 12.6px ' + CERT_AR, '#4d4437', true);
+  const y2 = certWrapText(x, ar, 500, y1 + 27, 620, 20, '400 13.4px ' + CERT_AR, '#4d4437', true);
+
+  /* closing line */
+  x.save();
+  x.strokeStyle = 'rgba(150,118,66,0.35)'; x.lineWidth = 0.4;
+  x.beginPath(); x.moveTo(330, y2 + 34); x.lineTo(670, y2 + 34); x.stroke();
+  x.font = 'italic 400 10.4px ' + CERT_BODY; x.fillStyle = 'rgba(90,74,46,0.8)'; x.textAlign = 'center';
+  x.fillText('Issued electronically through the Amer Karim English Programme', 500, y2 + 50);
+  x.restore();
 
   /* footer: signature / seal / date */
   const fy = 604;
   x.save();
-  x.font = '400 21px ' + CERT_SERIF; x.fillStyle = '#2a2118'; x.textAlign = 'center';
-  x.fillText('Amer Karim', 206, fy - 12);
+  x.font = 'italic 500 24px ' + CERT_SERIF; x.fillStyle = '#2a2118'; x.textAlign = 'center';
+  x.fillText('Amer Karim', 206, fy - 10);
   x.strokeStyle = gold; x.lineWidth = 0.6;
   x.beginPath(); x.moveTo(146, fy + 4); x.lineTo(266, fy + 4); x.stroke();
   certTracked(x, 'AMER KARIM', 206, fy + 20, 2.6, '600 7.4px ' + CERT_SERIF, '#4a3c26');
