@@ -473,6 +473,60 @@ html[data-theme="light"] .reader{background:#100e16}
 .spktype{font-size:12px;color:var(--text-mute);text-decoration:underline}
 .tin{width:100%;height:48px;border-radius:14px;border:1px solid var(--line-strong);background:var(--card-2);color:var(--text);padding:0 14px;font-size:15px;font-family:inherit;outline:none}
 
+/* ---------- drill / review / challenge / stats / settings ---------- */
+.qhead{display:flex;align-items:center;gap:12px;margin:6px 0 12px}
+.qhead .backx{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--card);border:1px solid var(--line);color:var(--text);text-decoration:none;font-size:18px}
+.qhead b{display:block;font-size:16px}
+.qhead span{display:block;color:var(--text-mute);font-size:12px;margin-top:2px}
+.qcard .opts{display:grid;gap:8px;margin-top:10px}
+.qcard .opt{display:flex;align-items:center;gap:10px;text-align:start;background:var(--card-2);border:1px solid var(--line);border-radius:14px;padding:11px 12px;font-size:14px}
+.qcard .opt b{width:24px;height:24px;border-radius:8px;display:grid;place-items:center;background:var(--card);border:1px solid var(--line);font-size:11px;flex:0 0 auto}
+.qcard .opt.right{border-color:color-mix(in srgb,var(--a2) 60%,transparent);background:color-mix(in srgb,var(--a2) 18%,var(--card))}
+.qcard .opt.wrong{border-color:#b4585c;background:rgba(180,88,92,.14)}
+.qcard .opt.dim{opacity:.55}
+.qcard .why{margin-top:8px;font-size:12.5px}
+.qcard .why .good{color:var(--a2)}
+.qcard .why .bad{color:#e08b8b}
+.statgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;margin-top:14px}
+.statgrid>div{background:var(--card);border:1px solid var(--line);border-radius:var(--r-md);padding:16px 14px}
+.statgrid b{display:block;font-size:24px;font-variant-numeric:tabular-nums}
+.statgrid span{display:block;color:var(--text-mute);font-size:11.5px;margin-top:4px}
+.cardline{display:flex;align-items:center;justify-content:space-between;background:var(--card);border:1px solid var(--line);border-radius:var(--r-sm);padding:12px 14px;margin-top:8px;font-size:13.5px}
+.cardline b{font-variant-numeric:tabular-nums}
+.lvrow{margin-top:10px}
+.lvrow-h{display:flex;align-items:center;gap:8px;font-size:12.5px;margin-bottom:5px}
+.lvrow-h b{font-weight:800}
+.lvrow-h span{color:var(--text-mute)}
+.lvrow-h i{margin-inline-start:auto;font-style:normal;color:var(--text-dim);font-variant-numeric:tabular-nums}
+.lvbar{height:7px;border-radius:99px;background:var(--card-2);overflow:hidden;border:1px solid var(--line)}
+.lvbar i{display:block;height:100%;border-radius:99px}
+.weekchart{display:flex;align-items:flex-end;gap:8px;height:92px;background:var(--card);border:1px solid var(--line);border-radius:var(--r-md);padding:12px 14px 8px;margin-top:8px}
+.weekchart .wcol{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:6px}
+.weekchart .wcol i{display:block;width:100%;max-width:22px;border-radius:6px 6px 3px 3px;background:linear-gradient(to top,var(--rose),color-mix(in srgb,var(--rose) 45%,var(--cream)))}
+.weekchart .wcol span{font-size:9.5px;color:var(--text-mute);font-variant-numeric:tabular-nums}
+.setgrp{background:var(--card);border:1px solid var(--line);border-radius:var(--r-md);margin-top:12px;overflow:hidden}
+.setrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 14px;border-top:1px solid var(--line)}
+.setrow:first-child{border-top:0}
+.setrow b{display:block;font-size:14px}
+.setrow span{display:block;color:var(--text-mute);font-size:12px;margin-top:2px}
+.goalrow{display:flex;gap:8px;margin-top:8px}
+.goalbtn{flex:1;height:46px;border-radius:14px;background:var(--card);border:1px solid var(--line);font-weight:800;font-size:15px;color:var(--text)}
+.goalbtn.on{background:var(--cream);color:var(--cream-ink);border-color:transparent}
+.planlist{background:var(--card);border:1px solid var(--line);border-radius:var(--r-md);margin-top:8px;overflow:hidden}
+.planrow{display:flex;align-items:center;gap:12px;padding:12px 14px;border-top:1px solid var(--line);text-decoration:none;color:inherit}
+.planrow:first-child{border-top:0}
+.planrow .pic{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:var(--card-2);border:1px solid var(--line);font-size:15px}
+.planrow b{display:block;font-size:13.8px}
+.planrow span{display:block;color:var(--text-mute);font-size:11.5px;margin-top:2px}
+.planrow i{margin-inline-start:auto;font-style:normal;color:var(--text-mute);font-size:18px}
+.wod{background:linear-gradient(165deg,var(--card-2),var(--card));border:1px solid var(--line);border-radius:var(--r-md);padding:15px;margin-top:8px}
+.wod-t{display:flex;align-items:center;gap:10px}
+.wod-t b{font-size:26px;letter-spacing:-.4px}
+.wod-t .spk{width:30px;height:30px;border-radius:50%;background:var(--card);border:1px solid var(--line);font-size:12px}
+.wod-a{color:var(--text-dim);font-size:13.5px;margin-top:4px}
+.wod-ex{direction:ltr;text-align:start;color:var(--text-mute);font-size:12.5px;margin-top:6px;font-family:Georgia,serif}
+.wod .btn{margin-top:12px;height:42px}
+
 </style>
 </head>
 <body>
@@ -2085,6 +2139,302 @@ function spkFinish(){
   SPK.busy = false;
 }
 
+/* ===== extra screens: daily plan, drill, review, challenge, stats, settings ===== */
+
+const TODAY = ()=>{ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+const dayShift = n => { const d=new Date(); d.setDate(d.getDate()-n); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+
+function moreState(){
+  if(!S.days) S.days = {};
+  if(!S.rev) S.rev = {};
+  if(!S.meta) S.meta = {};
+  if(typeof S.goal!=='number') S.goal = 10;
+  if(typeof S.sound!=='boolean') S.sound = true;
+  return S;
+}
+function touchDay(mins){
+  moreState();
+  const k=TODAY();
+  S.days[k] = Math.max(S.days[k]||0, 0) + (mins||1);
+  save();
+}
+function streak(){
+  moreState();
+  let n=0;
+  for(let i=0;i<400;i++){ if((S.days[dayShift(i)]||0) > 0) n++; else break; }
+  return n;
+}
+function revDue(k){
+  moreState();
+  const r = S.rev[k];
+  if(!r) return true;
+  return r.due <= TODAY();
+}
+function revHit(k, ok){
+  moreState();
+  const r = S.rev[k] || {box:0, due:TODAY()};
+  r.box = ok ? Math.min(5, (r.box||0)+1) : 0;
+  const gaps = [0,1,3,7,16,35];
+  const d = new Date(); d.setDate(d.getDate() + gaps[r.box]);
+  r.due = d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  S.rev[k] = r; save();
+}
+const savedKeys = ()=> Object.keys(S.saved||{});
+const dueKeys = ()=> savedKeys().filter(revDue);
+
+/* deterministic word of the day */
+function wordOfDay(){
+  const lv = currentLevel();
+  const list = wordsOf(lv).length ? wordsOf(lv) : VOCAB;
+  const d = new Date();
+  const seed = d.getFullYear()*372 + (d.getMonth()+1)*31 + d.getDate();
+  return list[seed % list.length];
+}
+function pickN(arr, n){
+  const a = arr.slice();
+  for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; }
+  return a.slice(0, n);
+}
+
+/* ---------- quiz builders ---------- */
+function quizCard(q, idx, total){
+  return `<div class="qcard" data-q="${idx}">
+    <div class="qn"><i>${idx+1}</i> / ${total}</div>
+    <div class="q">${q.prompt}</div>
+    <div class="opts">
+      ${q.options.map((o,i)=>`<button class="opt" data-opt="${i}" data-q="${idx}"><b>${'ABCD'[i]}</b><span>${esc(o)}</span></button>`).join('')}
+    </div>
+    <div class="why" data-why="${idx}"></div>
+  </div>`;
+}
+
+function buildDrill(lv, n){
+  const pool = wordsOf(lv).length >= 4 ? wordsOf(lv) : VOCAB;
+  const picks = pickN(pool, n);
+  return picks.map(w=>{
+    const others = pickN(pool.filter(x=>x.w!==w.w), 3).map(x=>x.ar);
+    const options = pickN([w.ar, ...others], 4);
+    return { w, prompt: `${T('إيه معنى الكلمة دي؟','What does this word mean?')}<br><b class="en" dir="ltr">${esc(w.w)}</b>`,
+             options, answer: options.indexOf(w.ar) };
+  });
+}
+function buildChallenge(lv){
+  const pool = wordsOf(lv).length >= 4 ? wordsOf(lv) : VOCAB;
+  const picks = pickN(pool, 5);
+  return picks.map(w=>{
+    const others = pickN(pool.filter(x=>x.w!==w.w), 3).map(x=>x.w);
+    const options = pickN([w.w, ...others], 4);
+    return { w, prompt: `${T('إيه معنى','What is the meaning of')} <b class="en" dir="ltr">${esc(w.w)}</b>؟`,
+             options: options.map(o=>{ const m = pool.find(x=>x.w===o); return m? m.ar : o; }),
+             answer: options.indexOf(w.w) };
+  });
+}
+
+/* ---------- views ---------- */
+function viewDrill(){
+  const lv = currentLevel();
+  const qs = buildDrill(lv, 4);
+  window.__quiz = { qs, i:0, right:0, mode:'drill' };
+  return `<section class="screen">
+    ${topbar()}
+    <div class="qhead"><a class="backx" href="#/vocab">‹</a><div><b>${T('تمرين قصير','Quick drill')}</b><span>${T('أربع أسئلة على كلمات مستواك','Four questions on your level words')}</span></div></div>
+    <div id="quizwrap">${qs.map((q,i)=>quizCard(q,i,qs.length)).join('')}</div>
+    <div id="quizend"></div>
+  </section>`;
+}
+function viewChallenge(){
+  const lv = currentLevel();
+  const qs = buildChallenge(lv);
+  window.__quiz = { qs, i:0, right:0, mode:'challenge' };
+  return `<section class="screen">
+    ${topbar()}
+    <div class="qhead"><a class="backx" href="#/vocab">‹</a><div><b>${T('تحدي خمس كلمات','Five-word challenge')}</b><span>${T('خمس كلمات من المستوى في دقيقة','Five level words in a minute')}</span></div></div>
+    <div id="quizwrap">${qs.map((q,i)=>quizCard(q,i,qs.length)).join('')}</div>
+    <div id="quizend"></div>
+  </section>`;
+}
+function viewReview(){
+  const keys = dueKeys();
+  const list = keys.length ? keys : savedKeys().slice(0, 12);
+  const lv = currentLevel();
+  const pool = VOCAB;
+  const qs = list.map(k=>{
+    const w = pool.find(x=>k === x.lv+':'+x.w) || pool.find(x=>k.endsWith(':'+x.w));
+    if(!w) return null;
+    const others = pickN(pool.filter(x=>x.w!==w.w), 3).map(x=>x.ar);
+    const options = pickN([w.ar, ...others], 4);
+    return { key:k, w, prompt: `${T('إيه معنى','What does')} <b class="en" dir="ltr">${esc(w.w)}</b>؟`, options, answer: options.indexOf(w.ar) };
+  }).filter(Boolean);
+  if(!qs.length) return `<section class="screen">${topbar()}
+    <h1 class="h1">${T('مراجعة كلماتك','Word review')}</h1>
+    <p class="sub">${T('احفظ كلمات أولًا، ثم نراجعها معك على فترات.','Save words first, then we review them with you over time.')}</p>
+    <a class="btn primary" style="margin-top:16px" href="#/vocab">${T('روح للمفردات','Go to vocabulary')}</a></section>`;
+  window.__quiz = { qs, i:0, right:0, mode:'review' };
+  return `<section class="screen">
+    ${topbar()}
+    <div class="qhead"><a class="backx" href="#/vocab">‹</a><div><b>${T('مراجعة كلماتك','Word review')}</b><span>${keys.length? T(keys.length+' كلمة مستحقة اليوم', keys.length+' words due today') : T('مراجعة سريعة لكل كلماتك','A quick pass over your words')}</span></div></div>
+    <div id="quizwrap">${qs.map((q,i)=>quizCard(q,i,qs.length)).join('')}</div>
+    <div id="quizend"></div>
+  </section>`;
+}
+
+function quizAnswer(idx, optIdx){
+  const Q = window.__quiz; if(!Q) return;
+  const q = Q.qs[idx]; if(!q || q.done) return;
+  q.done = true;
+  const ok = optIdx === q.answer;
+  if(ok) Q.right++;
+  if(Q.mode==='review' && q.key) revHit(q.key, ok);
+  const card = document.querySelector(`.qcard[data-q="${idx}"]`);
+  if(!card) return;
+  [...card.querySelectorAll('.opt')].forEach((b,i)=>{
+    b.classList.add(i===q.answer?'right':'dim');
+    if(i===optIdx && !ok) b.classList.add('wrong');
+    b.disabled = true;
+  });
+  const why = card.querySelector(`.why[data-why="${idx}"]`);
+  if(why) why.innerHTML = ok
+    ? `<span class="good">✓ ${T('صح','Correct')}</span>`
+    : `<span class="bad">✕ ${T('الإجابة الصح','The answer is')}: <b>${esc(q.options[q.answer])}</b></span>`;
+  if(q.w) touchDay(1);
+  const done = Q.qs.filter(x=>x.done).length;
+  if(done === Q.qs.length) quizEnd();
+}
+function quizEnd(){
+  const Q = window.__quiz;
+  const pct = Math.round(Q.right / Q.qs.length * 100);
+  touchDay(2);
+  const box = $('#quizend');
+  if(!box) return;
+  box.innerHTML = `<div class="scorecard">
+    <div class="big">${pct}%</div>
+    <div class="lbl">${Q.right} ${T('من','of')} ${Q.qs.length} ${T('صحيحة','correct')}</div>
+    <div class="verdict">${pct>=70?T('تمام 👏','Nice 👏'):T('كمّل مراجعة، وترجع أقوى','Keep reviewing')}</div>
+    <div class="row">
+      <a class="btn primary sm" href="#/vocab">${T('المفردات','Vocabulary')}</a>
+      <button class="btn ghost sm" data-act="quizAgain">${T('كرّر','Again')}</button>
+    </div>
+  </div>`;
+  box.scrollIntoView({behavior:'smooth', block:'center'});
+}
+
+function viewStats(){
+  const st = moreState();
+  const lv = currentLevel();
+  const chapters = BOOKS.reduce((n,b)=>n+bookRead(b),0);
+  const words = savedKeys().length;
+  const stories = BOOKS.filter(bookDone).length;
+  const badges = ACH().filter(a=>a.on).length;
+  const certs = LEVELS.filter(l=>certDone(l.id)).length;
+  const days = [];
+  for(let i=6;i>=0;i--){ const k=dayShift(i); days.push({k, m:S.days[k]||0, d:new Date(k).getDate()}); }
+  const max = Math.max(10, ...days.map(d=>d.m));
+  const totalMin = Object.values(S.days||{}).reduce((a,b)=>a+b,0);
+  return `<section class="screen">
+    ${topbar()}
+    <h1 class="h1">${T('إحصائياتك','Your stats')}</h1>
+    <p class="sub">${T('كل رقم هنا من تقدّمك على هذا الجهاز.','Every number here comes from your progress on this device.')}</p>
+
+    <div class="statgrid">
+      <div><b>${streak()}</b><span>${T('يوم متتالي','day streak')}</span></div>
+      <div><b>${chapters}</b><span>${T('فصل مقروء','chapters')}</span></div>
+      <div><b>${words}</b><span>${T('كلمة محفوظة','words')}</span></div>
+      <div><b>${stories}</b><span>${T('قصة كاملة','stories')}</span></div>
+    </div>
+
+    <div class="cardline"><span>${T('شاراتك','Badges')}</span><b>${badges} ${T('من','of')} ${ACH().length}</b></div>
+    <div class="cardline"><span>${T('شهاداتك','Certificates')}</span><b>${certs} ${T('من','of')} ${LEVELS.length}</b></div>
+    <div class="cardline"><span>${T('دقائق التعلّم','Minutes learned')}</span><b>${totalMin}</b></div>
+
+    <div class="sechead"><span class="pill">${T('طريقك','Your path')}</span><span class="muted">${T('التقدم في كل مستوى','Progress by level')}</span></div>
+    ${LEVELS.map(l=>`<div class="lvrow">
+      <div class="lvrow-h"><b>${l.id}</b><span>${T(l.ar,l.en)}</span><i>${Math.round(lvProgress(l.id)*100)}%</i></div>
+      <div class="lvbar"><i style="width:${Math.round(lvProgress(l.id)*100)}%;background:${l.hex}"></i></div>
+    </div>`).join('')}
+
+    <div class="sechead"><span class="pill">${T('آخر ٧ أيام','Last 7 days')}</span><span class="muted">${T('دقائق','minutes')}</span></div>
+    <div class="weekchart">
+      ${days.map(d=>`<div class="wcol"><i style="height:${Math.max(4, Math.round(d.m/max*100))}%"></i><span>${d.d}</span></div>`).join('')}
+    </div>
+    ${totalMin? '': `<p class="spknote">${T('لا نشاط بعد. الرسم البياني يبدأ بأول درس.','No activity yet. The chart starts with your first lesson.')}</p>`}
+  </section>`;
+}
+
+function viewSettings(){
+  const st = moreState();
+  const used = (()=>{ try{ return (JSON.stringify(S).length/1048576).toFixed(1) }catch(e){ return '0.0' } })();
+  return `<section class="screen">
+    ${topbar()}
+    <h1 class="h1">${T('الإعدادات','Settings')}</h1>
+    <p class="sub">${T('المظهر والهدف والتذكيرات والصوت في مكان واحد.','Theme, goal, reminders and sound in one place.')}</p>
+
+    <div class="setgrp">
+      <div class="setrow"><div><b>${T('المظهر','Theme')}</b><span>${S.theme==='dark'?T('ليلي','Dark'):T('نهاري','Light')}</span></div>
+        <button class="btn ghost sm" data-act="theme" data-v="${S.theme==='dark'?'light':'dark'}">${T('تغيير','Change')}</button></div>
+      <div class="setrow"><div><b>${T('لغة الواجهة','Interface language')}</b><span>${S.lang==='ar'?'العربية':'English'}</span></div>
+        <button class="btn ghost sm" data-act="lang">${S.lang==='ar'?'English':'العربية'}</button></div>
+      <div class="setrow"><div><b>${T('اسمك','Your name')}</b><span>${esc(S.name||'Amer')}</span></div>
+        <button class="btn ghost sm" data-act="rename">${T('تغيير','Change')}</button></div>
+      <div class="setrow"><div><b>${T('الصوت','Sound')}</b><span>${S.sound?T('مفعّل','On'):T('مقفول','Off')}</span></div>
+        <button class="btn ghost sm" data-act="toggleSound">${S.sound?T('اقفله','Turn off'):T('شغّله','Turn on')}</button></div>
+    </div>
+
+    <div class="sechead"><span class="pill">${T('هدفك اليومي','Daily goal')}</span><span class="muted">${T('دقائق في اليوم','minutes a day')}</span></div>
+    <div class="goalrow">
+      ${[5,10,15,20].map(g=>`<button class="goalbtn ${S.goal===g?'on':''}" data-act="setGoal" data-v="${g}">${g}</button>`).join('')}
+    </div>
+
+    <div class="setgrp" style="margin-top:16px">
+      <div class="setrow"><div><b>${T('اختبار المستوى','Placement test')}</b><span>${T('تعرف مستواك في دقائق','Find your level in minutes')}</span></div>
+        <a class="btn ghost sm" href="#/exam/A1">${T('ابدأ','Start')}</a></div>
+      <div class="setrow"><div><b>${T('المساحة المستخدمة','Storage used')}</b><span>${used} ${T('ميغابايت','MB')}</span></div>
+        <button class="btn ghost sm" data-act="resetProgress">${T('تصفير','Reset')}</button></div>
+    </div>
+    <p class="spknote">${T('تقدّمك محفوظ على هذا الجهاز. لا حساب ولا اشتراك.','Your progress is saved on this device. No account, no subscription.')}</p>
+  </section>`;
+}
+
+/* ---------- home additions ---------- */
+function homePlan(){
+  const lv = currentLevel();
+  const books = booksOf(lv);
+  const nextBook = books.find(b=>!bookDone(b)) || books[0];
+  const due = dueKeys().length;
+  const todayMin = S.days[TODAY()] || 0;
+  const items = [
+    { ic:'📖', t: nextBook? T('اقرأ فصل من ','Read a chapter of ') + nextBook.ar : T('اقرأ فصل','Read a chapter'), s: T('5–6 دقائق','5–6 min'), href: nextBook? '#/story/'+nextBook.id : '#/library' },
+    { ic:'✍️', t: T('تمرين قصير','Quick drill'), s: T('4 أسئلة على كلمات مستواك','4 questions on your level words'), href:'#/drill' },
+    { ic:'⚡', t: T('تحدي خمس كلمات','Five-word challenge'), s: T('خمس كلمات في دقيقة','Five words in a minute'), href:'#/challenge' },
+    { ic:'🔁', t: T('مراجعة كلماتك','Review your words'), s: due? T(due+' كلمة مستحقة اليوم', due+' words due today') : T('لا كلمات مستحقة للمراجعة','Nothing due for review'), href:'#/review' }
+  ];
+  return `<div class="sechead"><span class="pill">${T('خطة اليوم','Today’s plan')}</span><span class="muted">${todayMin}/${S.goal||10} ${T('دقائق','min')}</span></div>
+    <div class="planlist">
+      ${items.map(it=>`<a class="planrow" href="${it.href}"><span class="pic">${it.ic}</span><div><b>${esc(it.t)}</b><span>${esc(it.s)}</span></div><i>‹</i></a>`).join('')}
+    </div>`;
+}
+
+function homeWord(){
+  const w = wordOfDay();
+  if(!w) return '';
+  return `<div class="sechead"><span class="pill">${T('كلمة اليوم','Word of the day')}</span><span class="muted">${w.lv}</span></div>
+    <div class="wod">
+      <div class="wod-t"><b class="en" dir="ltr">${esc(w.w)}</b><button class="spk" data-say="${esc(w.w)}">🔊</button></div>
+      <div class="wod-a">${esc(w.ar)}</div>
+      ${w.ex? `<div class="wod-ex" dir="ltr">${esc(w.ex)}</div>`:''}
+      <button class="btn ghost sm" data-act="saveWord" data-v="${w.lv}:${esc(w.w)}">${S.saved[w.lv+':'+w.w]? T('محفوظة ✓','Saved ✓') : T('احفظ الكلمة','Save the word')}</button>
+    </div>`;
+}
+
+function homeWeek(){
+  const days = [];
+  for(let i=6;i>=0;i--){ const k=dayShift(i); days.push({k, m:S.days[k]||0, d:new Date(k).getDate()}); }
+  const max = Math.max(10, ...days.map(d=>d.m));
+  return `<div class="sechead"><span class="pill">${T('آخر ٧ أيام','Last 7 days')}</span><a class="muted" href="#/stats">${T('إحصائياتك','Your stats')} ›</a></div>
+    <div class="weekchart">
+      ${days.map(d=>`<div class="wcol"><i style="height:${Math.max(4, Math.round(d.m/max*100))}%"></i><span>${d.d}</span></div>`).join('')}
+    </div>`;
+}
+
 /* ===== Amer Karim — app ===== */
 const $  = (s,r=document)=>r.querySelector(s);
 const $$ = (s,r=document)=>[...r.querySelectorAll(s)];
@@ -2270,6 +2620,15 @@ function viewHome(){
       <div class="sub" style="max-width:62%">${T('اقرأ صفحة صفحة، واستمع في أي وقت.','Read page by page, listen any time.')}</div>
       <a class="go" href="#/story/${next.id}">${T('افتح أول قصة','Open the first story')} ${IC.arrow}</a>
     </div>
+
+    <a class="spkpromo" href="#/speak">
+      <span class="ic">🎙️</span>
+      <div><b>${T('تكلّم معايا','Talk with me')}</b><span>${T('محادثة بصوتك، وتصحيح نطقك كلمة كلمة.','Speak out loud, get every word corrected.')}</span></div>
+      <i>‹</i>
+    </a>
+    ${homePlan()}
+    ${homeWord()}
+    ${homeWeek()}
 
     <div class="pillrow">
       <div class="pill"><span class="yt">${IC.yt}</span>${T('المصادر','Sources')}</div>
@@ -2663,6 +3022,11 @@ function render(){
   else if(root==='levels'){ html=viewLevels(); nav='#/levels'; }
   else if(root==='sources'){ html=viewSources(); nav='#/library'; }
   else if(root==='exam'){ html= parts[1]? viewExamRun(parts[1]) : viewExams(); nav='#/exam'; }
+  else if(root==='drill'){ html=viewDrill(); nav='#/vocab'; }
+  else if(root==='review'){ html=viewReview(); nav='#/vocab'; }
+  else if(root==='challenge'){ html=viewChallenge(); nav='#/vocab'; }
+  else if(root==='stats'){ html=viewStats(); nav='#/home'; }
+  else if(root==='settings'){ html=viewSettings(); nav='#/home'; }
   else if(root==='speak'){ html= parts[1]? viewSpeakScene(parts[1]) : viewSpeak(); nav='#/speak'; }
   else if(root==='certs'){ html=viewCerts(); nav='#/certs'; }
   else { html=viewHome(); }
@@ -2778,10 +3142,16 @@ document.addEventListener('click', e=>{
   }
   if(act==='downloadCert'){ e.preventDefault(); downloadCert(t.dataset.lv); return; }
   if(act==='downloadCertPdf'){ e.preventDefault(); downloadCertPdf(t.dataset.lv); return; }
+  const opt = e.target.closest('.opt[data-q]');
+  if(opt){ e.preventDefault(); quizAnswer(+opt.dataset.q, +opt.dataset.opt); return; }
   const sayEl = e.target.closest('[data-say]');
   if(sayEl){ e.preventDefault(); spkSay(sayEl.dataset.say, parseFloat(sayEl.dataset.rate||'0.95')); return; }
   const rtEl = e.target.closest('[data-retry]');
   if(rtEl){ e.preventDefault(); spkRetryWord(rtEl.dataset.retry, rtEl); return; }
+  if(act==='quizAgain'){ e.preventDefault(); render(); return; }
+  if(act==='setGoal'){ e.preventDefault(); S.goal=+t.dataset.v; save(); render(); return; }
+  if(act==='toggleSound'){ e.preventDefault(); S.sound=!S.sound; save(); render(); return; }
+  if(act==='resetProgress'){ e.preventDefault(); if(confirm(T('تصفير كل التقدّم؟','Reset all progress?'))){ S.read={}; S.saved={}; S.exams={}; S.rev={}; S.days={}; S.speak={}; save(); render(); toast(T('تم التصفير','Progress reset')); } return; }
   if(act==='spkAgain'){ e.preventDefault(); SPK=null; spkStart(t.dataset.v); return; }
   if(act==='zoomCert'){ e.preventDefault(); openCertZoom(t.dataset.lv); return; }
   if(act==='closeZoom'){ e.preventDefault(); const z=$('.certzoom'); if(z) z.remove(); document.body.style.overflow=''; return; }
