@@ -137,7 +137,10 @@ h1,h2,h3{margin:0;line-height:1.3;letter-spacing:-.2px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:11px}
 .vcard{background:var(--card);border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden;display:flex;flex-direction:column}
 .vthumb{aspect-ratio:16/10;position:relative;display:grid;place-items:center;overflow:hidden}
-.vthumb .glyph{font-family:"Fraunces",serif;font-size:34px;font-weight:600;color:rgba(255,255,255,.9)}
+.vthumb .glyph{display:none}
+.vthumb .bigplay{width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.17);display:grid;place-items:center;color:#fff;backdrop-filter:blur(2px)}
+.vthumb .bigplay svg{width:12px;height:12px;margin-inline-start:2px}
+.vthumb .chname{position:absolute;top:7px;inset-inline-start:7px;font-size:10px;font-weight:800;background:rgba(0,0,0,.34);padding:2px 7px;border-radius:7px;color:#fff;letter-spacing:.2px}
 .vthumb .play{position:absolute;inset-inline-end:8px;bottom:8px;width:24px;height:24px;border-radius:8px;background:rgba(0,0,0,.45);display:grid;place-items:center}
 .vthumb .play svg{width:9px;height:9px;fill:#fff}
 .vmeta{padding:9px 11px 11px}
@@ -218,7 +221,7 @@ html[data-theme="light"] .reader{background:#100e16}
 .reader .rprog{height:3px;background:rgba(255,255,255,.12);margin:0 16px;border-radius:99px;overflow:hidden}
 .reader .rprog i{display:block;height:100%;background:var(--rose);border-radius:99px;transition:width .3s}
 .reader .rbody{flex:1;overflow-y:auto;padding:18px 16px 140px;scroll-behavior:smooth}
-.reader .rtext{font-size:19px;line-height:1.85;color:#efeae2;font-family:Georgia,"Times New Roman",serif;max-width:44ch;margin:0 auto}
+.reader .rtext{font-size:19px;line-height:1.85;color:#efeae2;font-family:Georgia,"Times New Roman",serif;max-width:44ch;margin:0 auto;direction:ltr;text-align:left}
 .reader .rtext p{margin:0 0 20px}
 .reader .rtext p.dim{color:#a49db2}
 .reader .rimg{border-radius:20px;overflow:hidden;margin:0 auto 18px;max-width:520px;border:1px solid rgba(255,255,255,.1)}
@@ -282,7 +285,9 @@ html[data-theme="light"] .reader{background:#100e16}
 .progline i{display:block;height:100%;background:linear-gradient(90deg,var(--b1),#e0b878)}
 .video{display:flex;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:var(--r-md);padding:11px;margin-bottom:11px;align-items:stretch}
 .video .th{width:112px;flex:none;border-radius:12px;overflow:hidden;position:relative;display:grid;place-items:center}
-.video .th .glyph{font-family:"Fraunces",serif;font-size:26px;color:rgba(255,255,255,.92)}
+.video .th .glyph{display:none}
+.video .th .bigplay{width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,.17);display:grid;place-items:center;color:#fff}
+.video .th .bigplay svg{width:11px;height:11px;margin-inline-start:2px}
 .video .th .dur{position:absolute;inset-inline-end:6px;bottom:6px;background:rgba(0,0,0,.55);border-radius:6px;font-size:10.5px;padding:1px 5px;color:#fff;font-weight:700}
 .video .meta{flex:1;min-width:0;display:flex;flex-direction:column}
 .video .meta .t{font-size:13.6px;font-weight:700;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
@@ -319,7 +324,8 @@ html[data-theme="light"] .reader{background:#100e16}
 /* ---------- exam ---------- */
 .qcard{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);padding:18px;margin-bottom:12px}
 .qcard .qn{font-size:12px;color:var(--text-mute);font-weight:800;letter-spacing:.5px}
-.qcard .q{font-size:16.5px;font-weight:700;margin:6px 0 12px;line-height:1.6}
+.qcard .qn i{font-style:normal;direction:ltr;unicode-bidi:isolate}
+.qcard .q{font-size:16.5px;font-weight:700;margin:6px 0 12px;line-height:1.6;direction:ltr;text-align:left}
 .opt{display:flex;align-items:center;gap:10px;width:100%;text-align:start;border:1px solid var(--line);background:var(--card-2);border-radius:13px;padding:12px 14px;margin-bottom:8px;font-size:14.5px;font-weight:600;transition:.15s}
 .opt .k{width:22px;height:22px;border-radius:7px;border:1px solid var(--line-strong);display:grid;place-items:center;font-size:11px;font-weight:800;color:var(--text-mute);flex:none}
 .opt.on{border-color:color-mix(in srgb, var(--rose) 55%, transparent);background:var(--rose-soft)}
@@ -1304,8 +1310,8 @@ function viewHome(){
       ${srcs.slice(0,4).map((s,i)=>`
         <a class="vcard" href="${s.url}" target="_blank" rel="noopener">
           <div class="vthumb" style="background:linear-gradient(140deg,${tint(i,0)},${tint(i,1)})">
-            <span class="glyph">${esc(s.ch.trim()[0])}</span>
-            <span class="play">${IC.play}</span>
+            <span class="chname">${esc(s.ch)}</span>
+            <span class="bigplay">${IC.play}</span>
           </div>
           <div class="vmeta"><div class="t">${esc(s.t)}</div><div class="c">${esc(s.ch)}</div></div>
         </a>`).join('')}
@@ -1316,7 +1322,7 @@ function viewHome(){
       <span class="linkmore">${T('الفيديو التالي في مسارك','Next video in your path')}</span>
     </div>
     <a class="nextrow" href="${nextSrc.url}" target="_blank" rel="noopener">
-      <div class="vthumb" style="background:linear-gradient(140deg,#2a2438,#3b2f45)"><span class="glyph">${esc(nextSrc.ch.trim()[0])}</span><span class="play">${IC.play}</span></div>
+      <div class="vthumb" style="background:linear-gradient(140deg,#2a2438,#3b2f45)"><span class="bigplay">${IC.play}</span></div>
       <div style="flex:1;min-width:0">
         <div class="t">${esc(nextSrc.t)}</div>
         <div class="c">${esc(nextSrc.ch)} · ${esc(nextSrc.course)}</div>
@@ -1372,7 +1378,7 @@ function bookCard(b){
     </div>
     <div class="body">
       <div class="lv">${b.lv}${done? ' · '+T('مكتملة','Finished') : ''}</div>
-      <div class="bt">${esc(b.en)}</div>
+      <div class="bt" dir="ltr" style="text-align:right">${esc(b.en)}</div>
       <div class="ba">${esc(b.ar)}</div>
       <div class="btm">
         <div class="tags">${b.tags.map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div>
@@ -1421,7 +1427,7 @@ function viewStory(id){
     <div class="chaptercard">
       <div class="top">
         <div class="kick">${T('اكمل من هنا','Continue from here')}</div>
-        <div class="en-t">${esc(ch.en)}</div>
+        <div class="en-t" dir="ltr" style="text-align:right">${esc(ch.en)}</div>
         <div class="ar-t">${esc(ch.ar)}</div>
         <div class="min">${Math.max(1,Math.round(ch.pages.join(' ').split(/\s+/).length/120))} ${T('دقيقة','min')}</div>
       </div>
@@ -1476,7 +1482,7 @@ function viewReader(id,idx){
 }
 
 function viewVocab(){
-  const lvFilter = S.vocLv || 'all';
+  const lvFilter = S.vocLv || currentLevel();
   const q = (S.vocQ||'').trim().toLowerCase();
   let list = VOCAB.filter(w=> (lvFilter==='all'||w.lv===lvFilter) && (!q || w.w.toLowerCase().includes(q) || w.ar.includes(q)));
   const mine = words4you();
@@ -1486,17 +1492,17 @@ function viewVocab(){
     <h1 class="h1">${T('المفردات','Vocabulary')}</h1>
     <p class="sub">${T('كل كلمات المنهج، مقسمة على المستويات. احفظ ما تحب أن تراجعه.','Every word in the curriculum, split by level. Save what you want to review.')}</p>
 
-    <div class="filterbar">
+    <button class="filterbar" data-act="vocfilter" style="width:100%">
       <span>${T('تصفية','Filter')}</span>
-      <span>${T('المستوى','Level')}: <b>${lvFilter==='all'?T('الكل','All'):lvFilter}</b> · ${T('الحالة','Status')}: <b>${T('كل الحالات','All')}</b></span>
-    </div>
+      <span>${T('المستوى','Level')}: <b>${lvFilter==='all'?T('الكل','All'):lvFilter}</b> · ${T('الحالة','Status')}: <b>${saved.length? saved.length+' '+T('محفوظة','saved') : T('كل الحالات','All')}</b></span>
+    </button>
     <div class="searchbox">
       <span style="color:#8b7f6e">⌕</span>
       <input id="vocq" placeholder="${T('ابحث عن كلمة','Search a word')}" value="${esc(S.vocQ||'')}">
     </div>
     <div class="mywords">
       <div class="hd"><span>${T('كلماتك من القراءة','Your words from reading')}</span><span>${mine.length}</span></div>
-      ${mine.length? `<ul>${mine.slice(0,6).map(w=>`<li><span class="w">${esc(w.w)}</span><span>${esc(w.ar)}</span></li>`).join('')}</ul>`
+      ${mine.length? `<ul>${mine.slice(0,6).map(w=>`<li><span class="w" dir="ltr">${esc(w.w)}</span><span>${esc(w.ar)}</span></li>`).join('')}</ul>`
         : `<div class="d" style="font-size:13px;color:#8b7f6e;margin-top:8px">${T('اقرأ فصلًا لتظهر كلماته هنا.','Read a chapter and its words appear here.')}</div>`}
     </div>
     <div class="sectionnote">${T('ثلاث كلمات في المرة','Three words at a time')}</div>
@@ -1507,7 +1513,7 @@ function viewVocab(){
           <span class="badge">${w.lv}</span>
           <button class="spk" data-act="say" data-w="${esc(w.w)}">${IC.speaker}</button>
         </div>
-        <div class="word en">${esc(w.w)}</div>
+        <div class="word en" dir="ltr" style="text-align:right">${esc(w.w)}</div>
         <div class="ar">${esc(w.ar)}</div>
         <button class="save ${on?'saved':''}" data-act="saveword" data-key="${key}">${on?T('محفوظة ✓','Saved ✓'):T('احفظها','Save it')}</button>
       </div>`}).join('') : `<div class="empty">${T('لا توجد كلمات مطابقة','No matching words')}</div>`}
@@ -1565,7 +1571,7 @@ function viewSources(){
     ${list.map((s,i)=>`
       <div class="video">
         <div class="th" style="background:linear-gradient(140deg,${tint(i,0)},${tint(i,1)})">
-          <span class="glyph">${esc(s.ch.trim()[0])}</span>
+          <span class="bigplay">${IC.play}</span>
           <span class="dur">${T('يوتيوب','YouTube')}</span>
         </div>
         <div class="meta">
@@ -1622,9 +1628,9 @@ function viewExamRun(lv){
     <form id="examform" data-lv="${lv}">
       ${ex.qs.map((q,i)=>`
         <div class="qcard">
-          <div class="qn">${T('سؤال','Question')} ${i+1} / ${ex.qs.length}</div>
+          <div class="qn">${T('سؤال','Question')} <i>${i+1} / ${ex.qs.length}</i></div>
           <div class="q">${esc(q.q)}</div>
-          ${q.opts.map((o,j)=>`<button type="button" class="opt" data-act="pick" data-q="${i}" data-o="${j}"><span class="k">${'ABCD'[j]}</span><span>${esc(o)}</span></button>`).join('')}
+          ${q.opts.map((o,j)=>`<button type="button" class="opt" data-act="pick" data-q="${i}" data-o="${j}"><span class="k">${'ABCD'[j]}</span><span dir="auto">${esc(o)}</span></button>`).join('')}
         </div>`).join('')}
       <button type="submit" class="btn primary">${T('سلّم الاختبار','Submit exam')}</button>
     </form>
@@ -1751,6 +1757,11 @@ document.addEventListener('click', e=>{
   }
   if(act==='saverename'){ const v=$('#nm').value.trim()||'Amer'; S.name=v; save(); closeSheet(); render(); return; }
   if(act==='closeSheet'){ closeSheet(); return; }
+  if(act==='vocfilter'){
+    const order=['A1','A2','B1','B2','C1','all'];
+    const i=order.indexOf(S.vocLv||currentLevel());
+    S.vocLv=order[(i+1)%order.length]; save(); render(); return;
+  }
   if(act==='libseg'){ S.libSeg=t.dataset.v; save(); render(); return; }
   if(act==='srcLv'){ S.srcLv=t.dataset.v; save(); render(); return; }
   if(act==='certLv'){ S.certLv=t.dataset.v; save(); render(); return; }
