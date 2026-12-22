@@ -1204,749 +1204,6 @@ BOOKS.push(
 
 </script>
 <script>
-/* ===== Amer Karim — app ===== */
-const $  = (s,r=document)=>r.querySelector(s);
-const $$ = (s,r=document)=>[...r.querySelectorAll(s)];
-const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-
-/* ---------- state ---------- */
-const KEY='amer-karim-en-v1';
-let S = Object.assign({name:'Amer', theme:'dark', lang:'ar', read:{}, saved:{}, exams:{}}, (()=>{
-  try{ return JSON.parse(localStorage.getItem(KEY)||'{}') }catch(e){ return {} }
-})());
-const save = ()=>{ try{ localStorage.setItem(KEY, JSON.stringify(S)) }catch(e){} };
-const T = (ar,en)=> S.lang==='en' ? en : ar;
-const lvl = id => LEVELS.find(l=>l.id===id) || LEVELS[0];
-const bookById = id => BOOKS.find(b=>b.id===id);
-const booksOf = lv => BOOKS.filter(b=>b.lv===lv);
-const wordsOf = lv => VOCAB.filter(w=>w.lv===lv);
-
-const readKey = (b,i)=> b.id+':'+i;
-const isRead  = (b,i)=> !!S.read[readKey(b,i)];
-const bookRead = b => b.chapters.filter((c,i)=>isRead(b,i)).length;
-const bookDone = b => bookRead(b)===b.chapters.length;
-const lvChapters = lv => booksOf(lv).reduce((n,b)=>n+b.chapters.length,0);
-const lvRead = lv => booksOf(lv).reduce((n,b)=>n+bookRead(b),0);
-const lvProgress = lv => { const t=lvChapters(lv); return t? lvRead(lv)/t : 0; };
-const savedOf = lv => Object.keys(S.saved).filter(k=>k.startsWith(lv+':'));
-const examOf  = lv => S.exams[lv]||0;
-const doneBooks = lv => booksOf(lv).filter(bookDone).length;
-
-const lvOpen = lv => {
-  const i = LEVELS.findIndex(l=>l.id===lv);
-  if(i<=0) return true;
-  return lvProgress(LEVELS[i-1].id) >= 0.6;
-};
-const bookOpen = b => {
-  const list = booksOf(b.lv);
-  const i = list.findIndex(x=>x.id===b.id);
-  return i<=0 || bookDone(list[i-1]);
-};
-const currentLevel = ()=> { for(const l of LEVELS){ if(!certDone(l.id)) return l.id } return 'C1'; };
-
-const CONDS = lv => {
-  const total = lvChapters(lv), read = lvRead(lv);
-  const books = doneBooks(lv), needBooks = Math.min(2, booksOf(lv).length);
-  const words = savedOf(lv).length, needWords = 20;
-  const exam = examOf(lv);
-  return [
-    { ok: read>=total, ar:`كل فصول المستوى`, en:`All chapters in the level`, st:`${read} ${T('من','of')} ${total}` },
-    { ok: books>=needBooks, ar:`اقرأ ${needBooks} من قصص المستوى`, en:`Read ${needBooks} stories in the level`, st:`${Math.min(books,needBooks)} ${T('من','of')} ${needBooks}` },
-    { ok: words>=needWords, ar:`احفظ ${needWords} من كلمات المستوى`, en:`Save ${needWords} level words`, st:`${Math.min(words,needWords)} ${T('من','of')} ${needWords}` },
-    { ok: exam>=70, ar:`نتيجة اختبار ${lv}`, en:`${lv} exam score`, st:`${exam}%` }
-  ];
-};
-const certDone = lv => CONDS(lv).every(c=>c.ok);
-
-const words4you = ()=> {
-  const out=[];
-  BOOKS.forEach(b=>b.chapters.forEach((c,i)=>{
-    if(isRead(b,i)) c.words.forEach(w=>{ if(!out.find(x=>x.w===w.w)) out.push({...w,lv:b.lv,book:b.ar}) });
-  }));
-  return out;
-};
-const ACH = ()=> {
-  const totalRead = Object.keys(S.read).length;
-  const anyBook = BOOKS.some(bookDone);
-  const words = Object.keys(S.saved).length;
-  const anyExam = Object.values(S.exams).some(v=>v>=70);
-  const anyCert = LEVELS.some(l=>certDone(l.id));
-  const lv2 = LEVELS.slice(1).some(l=>lvOpen(l.id));
-  return ACHIEVEMENTS.map(a=>({...a, on:({
-    first_read: totalRead>=1, first_book:anyBook, words20: words>=20, words50: words>=50,
-    exam_pass: anyExam, cert: anyCert, level_up: lv2
-  })[a.id]}));
-};
-
-/* ---------- toast / sheet ---------- */
-let toastT;
-function toast(msg){
-  let t=$('.toast'); if(!t){ t=document.createElement('div'); t.className='toast'; document.body.appendChild(t); }
-  t.innerHTML = `<span>${esc(msg)}</span>`;
-  clearTimeout(toastT); toastT=setTimeout(()=>t.remove(), 2200);
-}
-function sheet(title, body){
-  closeSheet();
-  const bg=document.createElement('div'); bg.className='sheet-bg';
-  bg.innerHTML=`<div class="sheet"><div class="sh"><b>${esc(title)}</b><button class="x" data-act="closeSheet">✕</button></div>${body}</div>`;
-  bg.addEventListener('click',e=>{ if(e.target===bg) closeSheet(); });
-  document.body.appendChild(bg);
-}
-const closeSheet = ()=>{ const b=$('.sheet-bg'); if(b) b.remove(); };
-
-/* ---------- speech ---------- */
-const speech = {
-  playing:false, rate:0.75, idx:0, timer:null, total:0, start:0,
-  supported: ()=> 'speechSynthesis' in window,
-  stop(){ try{ speechSynthesis.cancel() }catch(e){} this.playing=false; clearInterval(this.timer); this.timer=null; },
-  speak(pages, onTick, onEnd){
-    if(!this.supported()){ toast(T('المتصفح لا يدعم الصوت','Audio is not supported here')); return; }
-    this.stop();
-    const text = pages.join(' ');
-    const words = text.split(/\s+/).length;
-    this.total = Math.round(words/150*60/this.rate);
-    this.playing=true; this.start=Date.now();
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang='en-US'; u.rate=this.rate; u.pitch=1;
-    u.onend = ()=>{ this.stop(); onEnd&&onEnd(); };
-    u.onerror = ()=>{ this.stop(); onEnd&&onEnd(); };
-    speechSynthesis.speak(u);
-    this.timer = setInterval(()=>{
-      const el = Date.now()-this.start;
-      onTick && onTick(Math.min(1, (el/1000)/this.total), el/1000);
-    }, 250);
-  }
-};
-const mmss = s => { s=Math.max(0,Math.round(s)); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); };
-
-/* ---------- icons ---------- */
-const IC = {
-  home:'<svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1z"/></svg>',
-  book:'<svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5V5.5"/></svg>',
-  star:'<svg viewBox="0 0 24 24"><path d="M12 3.6l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8L3.5 9.8l5.9-.9z"/></svg>',
-  map:'<svg viewBox="0 0 24 24"><path d="M9 4l6 2 5-2v14l-5 2-6-2-5 2V6z"/><path d="M9 4v14M15 6v14"/></svg>',
-  bolt:'<svg viewBox="0 0 24 24"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></svg>',
-  cert:'<svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="5"/><path d="M8.5 13.5L7 21l5-2.5L17 21l-1.5-7.5"/></svg>',
-  play:'<svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M8 5l11 7-11 7z"/></svg>',
-  pause:'<svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><rect x="7" y="5" width="3.6" height="14" rx="1"/><rect x="13.4" y="5" width="3.6" height="14" rx="1"/></svg>',
-  check:'<svg viewBox="0 0 24 24"><path d="M4.5 12.5l5 5 10-11"/></svg>',
-  lock:'<svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2.5"/><path d="M8.5 10V7.5a3.5 3.5 0 0 1 7 0V10"/></svg>',
-  sun:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/></svg>',
-  moon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M20 14.5A8 8 0 0 1 9.5 4 8.2 8.2 0 1 0 20 14.5z"/></svg>',
-  speaker:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13L7.5 14.5H4z"/><path d="M16 9a4.5 4.5 0 0 1 0 6"/></svg>',
-  arrow:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px"><path d="M14 6l-6 6 6 6"/></svg>',
-  yt:'<svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M9 6l9 6-9 6z"/></svg>'
-};
-
-/* ---------- chrome ---------- */
-function topbar(){
-  const cur = currentLevel();
-  return `<header class="topbar">
-    <div class="brand"><span>Amer Karim</span><i class="dot"></i></div>
-    <div class="chips">
-      <button class="chip mic" data-act="go" data-v="#/speak" aria-label="conversation" title="محادثة">🎙️</button>
-      <button class="chip" data-act="lang">${S.lang==='ar'?'EN':'AR'}</button>
-      <div class="theme-toggle">
-        <button class="${S.theme==='light'?'on':''}" data-act="theme" data-v="light" aria-label="light">${IC.sun}</button>
-        <button class="${S.theme==='dark'?'on':''}" data-act="theme" data-v="dark" aria-label="dark">${IC.moon}</button>
-      </div>
-      <button class="chip avatar" data-act="rename" title="${esc(S.name)}">${esc((S.name||'A').trim()[0].toUpperCase())}</button>
-      <button class="chip lvl" data-act="go" data-v="#/levels">${cur}</button>
-    </div>
-  </header>`;
-}
-function bottomnav(active){
-  const items=[['#/home','home',T('يومي','Today')],['#/library','book',T('القراءة','Reading')],
-    ['#/vocab','star',T('المفردات','Words')],['#/levels','map',T('الخريطة','Map')],
-    ['#/exam','bolt',T('الاختبار','Exam')],['#/certs','cert',T('الشهادات','Certificates')]];
-  return `<nav class="bottomnav"><div class="inner">${items.map(([h,ic,lb])=>
-    `<a class="navbtn ${active===h?'on':''}" href="${h}">${IC[ic]}<span>${lb}</span></a>`).join('')}</div></nav>`;
-}
-
-/* ---------- views ---------- */
-function viewHome(){
-  const lv = currentLevel();
-  const books = booksOf(lv);
-  const next = books.find(b=>!bookDone(b)) || books[0];
-  const chapIdx = next.chapters.findIndex((c,i)=>!isRead(next,i));
-  const ch = chapIdx<0 ? 0 : chapIdx;
-  const srcs = SOURCES.filter(s=>s.lv===lv);
-  const nextSrc = srcs[0]||SOURCES[0];
-  const hour = new Date().getHours();
-  const hi = hour<12 ? T('صباح الخير','Good morning') : hour<18 ? T('مساء الخير','Good afternoon') : T('مساء الخير','Good evening');
-
-  return `<section class="screen">
-    ${topbar()}
-    <div class="hero-greet">
-      <div class="hi">${hi}،</div>
-      <div class="name">${esc(S.name||'Amer')}</div>
-    </div>
-
-    <div class="startcard" style="--c1:${lvl(lv).hex}">
-      <div class="art"><img src="${IMG[next.img]}" alt=""></div>
-      <span class="tag">${T('ابدأ من هنا','Start here')}</span>
-      <h3>${T('أول قصة','First story')}: ${esc(next.ar)}</h3>
-      <div class="sub" style="max-width:62%">${T('اقرأ صفحة صفحة، واستمع في أي وقت.','Read page by page, listen any time.')}</div>
-      <a class="go" href="#/story/${next.id}">${T('افتح أول قصة','Open the first story')} ${IC.arrow}</a>
-    </div>
-
-    <div class="pillrow">
-      <div class="pill"><span class="yt">${IC.yt}</span>${T('المصادر','Sources')}</div>
-      <a class="linkmore" href="#/sources">${T('كل المصادر','All sources')} ←</a>
-    </div>
-    <p class="sub">${T('روابط مختارة تكمل دروسك.','Chosen links that complete your lessons.')}</p>
-
-    <div class="grid2" style="margin-top:12px">
-      ${srcs.slice(0,4).map((s,i)=>`
-        <a class="vcard" href="${s.url}" target="_blank" rel="noopener">
-          <div class="vthumb" style="background:linear-gradient(140deg,${tint(i,0)},${tint(i,1)})">
-            <span class="chname">${esc(s.ch)}</span>
-            <span class="bigplay">${IC.play}</span>
-          </div>
-          <div class="vmeta"><div class="t">${esc(s.t)}</div><div class="c">${esc(s.ch)}</div></div>
-        </a>`).join('')}
-    </div>
-
-    <div class="pillrow" style="margin-bottom:0">
-      <div class="pill" style="background:transparent;border-color:var(--line-strong)">${lv}</div>
-      <span class="linkmore">${T('الفيديو التالي في مسارك','Next video in your path')}</span>
-    </div>
-    <a class="nextrow" href="${nextSrc.url}" target="_blank" rel="noopener">
-      <div class="vthumb" style="background:linear-gradient(140deg,#2a2438,#3b2f45)"><span class="bigplay">${IC.play}</span></div>
-      <div style="flex:1;min-width:0">
-        <div class="t">${esc(nextSrc.t)}</div>
-        <div class="c">${esc(nextSrc.ch)} · ${esc(nextSrc.course)}</div>
-      </div>
-    </a>
-  </section>`;
-}
-function tint(i,a){
-  const sets=[['#3b2f45','#2a2438'],['#4a3340','#33283a'],['#33414a','#262f38'],['#443a2c','#2f2a22']];
-  return sets[i%4][a];
-}
-
-function viewLibrary(){
-  const seg = S.libSeg||'levels';
-  const openLv = currentLevel();
-  return `<section class="screen">
-    ${topbar()}
-    <h1 class="h1">${T('خريطة الرحلة','Journey map')}</h1>
-    <p class="sub">${T('القراءة كلها على طريق واحد: قصص وكتب. وما هو أعلى من مستواك يبقى مغلقًا حتى تصل إليه.','All reading is one road: stories and books. Anything above your level stays locked until you reach it.')}</p>
-
-    <div class="tabs">
-      <a class="tab on" href="#/library">${IC.book}<span>${T('القراءة','Reading')}</span></a>
-      <a class="tab" href="#/sources"><span class="yt">${IC.yt}</span><span>${T('المصادر','Sources')}</span></a>
-    </div>
-    <div class="seg">
-      ${[['levels',T('المستويات','Levels')],['stations',T('المحطات','Stations')],['badges',T('منجزاتك','Achievements')]].map(([k,l])=>
-        `<button class="${seg===k?'on':''}" data-act="libseg" data-v="${k}">${l}</button>`).join('')}
-    </div>
-    ${seg==='levels'? libraryLevels(openLv) : seg==='stations'? libraryStations() : libraryBadges()}
-  </section>`;
-}
-function libraryLevels(openLv){
-  return LEVELS.map(l=>{
-    const open = lvOpen(l.id);
-    const expanded = l.id===openLv || open && l.id===LEVELS.filter(x=>lvOpen(x.id)).slice(-1)[0].id;
-    const books = booksOf(l.id);
-    return `<div>
-      <div class="lvlhead ${open?'':'closed'}">
-        <div class="l"><span class="dot" style="background:${l.hex}"></span>${l.id} ${T(l.ar,l.en)}</div>
-        <div class="m">${open? (expanded?T('مفتوح','Open'):T('متابعة','Continue')) : T('مغلق','Locked')} · ${Math.round(lvProgress(l.id)*100)}%</div>
-      </div>
-      ${expanded? books.map(b=>bookCard(b)).join('') : ''}
-    </div>`;
-  }).join('');
-}
-function bookCard(b){
-  const open = bookOpen(b);
-  const done = bookDone(b);
-  return `<a class="bookcard ${open?'':'locked'}" href="${open?`#/story/${b.id}`:'#'}" ${open?'':'data-act="lockedBook"'}>
-    <div class="cover">
-      <img src="${IMG[b.img]}" alt="">
-      ${open? '' : `<span class="lock">${IC.lock}</span>`}
-    </div>
-    <div class="body">
-      <div class="lv">${b.lv}${done? ' · '+T('مكتملة','Finished') : ''}</div>
-      <div class="bt" dir="ltr" style="text-align:right">${esc(b.en)}</div>
-      <div class="ba">${esc(b.ar)}</div>
-      <div class="btm">
-        <div class="tags">${b.tags.map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div>
-        <div class="ch"><b>${b.chapters.length}</b>${T('فصول','chapters')}</div>
-      </div>
-      <div class="ghostmark">${b.lv}</div>
-    </div>
-  </a>`;
-}
-function libraryStations(){
-  return LEVELS.map((l,i)=>{
-    const open = lvOpen(l.id);
-    const p = Math.round(lvProgress(l.id)*100);
-    return `<div class="ach ${open?'on':'off'}">
-      <div class="ic" style="color:${l.hex}">${open?IC.check:IC.lock}</div>
-      <div style="flex:1">
-        <div class="t">${T('محطة','Station')} ${i+1} · ${l.id} ${T(l.ar,l.en)}</div>
-        <div class="d">${booksOf(l.id).length} ${T('قصص','stories')} · ${p}% ${T('مكتمل','complete')}</div>
-      </div>
-    </div>`;
-  }).join('');
-}
-function libraryBadges(){
-  return ACH().map(a=>`<div class="ach ${a.on?'on':'off'}">
-    <div class="ic">${a.ic}</div>
-    <div style="flex:1"><div class="t">${esc(a.t)}</div><div class="d">${esc(a.d)}</div></div>
-    <div class="d">${a.on?T('تم','Done'):T('لم يتم','Not yet')}</div>
-  </div>`).join('');
-}
-
-function viewStory(id){
-  const b = bookById(id); if(!b) return viewLibrary();
-  const done = bookRead(b), total=b.chapters.length;
-  const nextIdx = Math.max(0, b.chapters.findIndex((c,i)=>!isRead(b,i)));
-  const ch = b.chapters[nextIdx];
-  const mins = b.chapters.reduce((n,c)=>n+Math.max(1,Math.round(c.pages.join(' ').split(/\s+/).length/120)),0);
-  return `<section class="screen">
-    ${topbar()}
-    <div class="story-head">
-      <div class="lv">${b.lv}</div>
-      <h1>${esc(b.ar)}</h1>
-      <div class="meta">${total} ${T('فصول','chapters')} · ${mins} ${T('دقيقة','min')}</div>
-      <div class="bar"><i style="width:${Math.round(done/total*100)}%"></i></div>
-    </div>
-    <div class="story-hero"><img src="${IMG[b.img]}" alt=""></div>
-    <div class="chaptercard">
-      <div class="top">
-        <div class="kick">${T('اكمل من هنا','Continue from here')}</div>
-        <div class="en-t" dir="ltr" style="text-align:right">${esc(ch.en)}</div>
-        <div class="ar-t">${esc(ch.ar)}</div>
-        <div class="min"><span dir="ltr" style="unicode-bidi:isolate">${Math.max(1,Math.round(ch.pages.join(' ').split(/\s+/).length/120))}</span> ${T('دقيقة','min')}</div>
-      </div>
-      <div class="acts">
-        <a class="btn primary" href="#/read/${b.id}/${nextIdx}">${T('اكمل القراءة','Continue reading')} ${IC.arrow}</a>
-        <button class="btn ghost" data-act="listen" data-book="${b.id}" data-ch="${nextIdx}">${T('استمع','Listen')} ${IC.speaker}</button>
-      </div>
-    </div>
-    <h2 class="h2">${T('الفصول','Chapters')}</h2>
-    ${b.chapters.map((c,i)=>`
-      <a class="ach ${isRead(b,i)?'on':''}" href="#/read/${b.id}/${i}">
-        <div class="ic">${isRead(b,i)?IC.check:(i+1)}</div>
-        <div style="flex:1"><div class="t">${esc(c.ar)}</div><div class="d">${esc(c.en)}</div></div>
-        <div class="d">${Math.max(1,Math.round(c.pages.join(' ').split(/\s+/).length/120))} ${T('د','min')}</div>
-      </a>`).join('')}
-  </section>`;
-}
-
-function viewReader(id,idx){
-  const b = bookById(id); if(!b) return viewLibrary();
-  const i = Math.max(0,Math.min(b.chapters.length-1, parseInt(idx||0,10)));
-  const c = b.chapters[i];
-  return `<div class="reader" data-book="${b.id}" data-ch="${i}">
-    <div class="rbar">
-      <button class="rbtn" data-act="exitReader">✕</button>
-      <div class="ttl">${esc(b.ar)}</div>
-      <button class="rbtn" data-act="readerMenu">⋯</button>
-    </div>
-    <div class="rprog"><i style="width:${Math.round((i)/b.chapters.length*100)}%"></i></div>
-    <div class="rbody">
-      <div class="rimg"><img src="${IMG[c.img||b.img]}" alt=""></div>
-      <div class="pagecount">${esc(c.ar)} · <span dir="ltr" style="unicode-bidi:isolate">${esc(c.en)}</span></div>
-      <div class="rtext">${c.pages.map(p=>`<p>${esc(p)}</p>`).join('')}</div>
-      <button class="qbtn" data-act="chapterQuiz" data-book="${b.id}" data-ch="${i}">${T('اسئلة الفصل','Chapter questions')} ${IC.arrow}</button>
-      <div style="height:26px"></div>
-      <div style="display:flex;gap:10px;max-width:520px;margin:0 auto">
-        ${i>0?`<a class="btn ghost sm" style="flex:1" href="#/read/${b.id}/${i-1}">${T('السابق','Previous')}</a>`:''}
-        ${i<b.chapters.length-1?`<a class="btn primary sm" style="flex:1" href="#/read/${b.id}/${i+1}">${T('الفصل التالي','Next chapter')}</a>`:
-          `<a class="btn primary sm" style="flex:1" href="#/story/${b.id}">${T('أنهيت القصة','Finish story')}</a>`}
-      </div>
-    </div>
-    <div class="audiobar" id="audiobar" hidden>
-      <button class="pp" data-act="audioplay">${IC.play}</button>
-      <div class="track">
-        <div class="tline"><i style="width:0%"></i></div>
-        <div class="times"><span id="tnow">0:00</span><span id="ttot">0:00</span></div>
-      </div>
-      <button class="speed" data-act="audiospeed">×${speech.rate}</button>
-      <button class="close" data-act="audioclose">✕</button>
-    </div>
-  </div>`;
-}
-
-function viewVocab(){
-  const lvFilter = S.vocLv || currentLevel();
-  const q = (S.vocQ||'').trim().toLowerCase();
-  let list = VOCAB.filter(w=> (lvFilter==='all'||w.lv===lvFilter) && (!q || w.w.toLowerCase().includes(q) || w.ar.includes(q)));
-  const mine = words4you();
-  const saved = Object.keys(S.saved);
-  return `<section class="screen">
-    ${topbar()}
-    <h1 class="h1">${T('المفردات','Vocabulary')}</h1>
-    <p class="sub">${T('كل كلمات المنهج، مقسمة على المستويات. احفظ ما تحب أن تراجعه.','Every word in the curriculum, split by level. Save what you want to review.')}</p>
-
-    <button class="filterbar" data-act="vocfilter" style="width:100%">
-      <span>${T('تصفية','Filter')}</span>
-      <span>${T('المستوى','Level')}: <b>${lvFilter==='all'?T('الكل','All'):lvFilter}</b> · ${T('الحالة','Status')}: <b>${saved.length? saved.length+' '+T('محفوظة','saved') : T('كل الحالات','All')}</b></span>
-    </button>
-    <div class="searchbox">
-      <span style="color:#8b7f6e">⌕</span>
-      <input id="vocq" placeholder="${T('ابحث عن كلمة','Search a word')}" value="${esc(S.vocQ||'')}">
-    </div>
-    <div class="mywords">
-      <div class="hd"><span>${T('كلماتك من القراءة','Your words from reading')}</span><span>${mine.length}</span></div>
-      ${mine.length? `<ul>${mine.slice(0,6).map(w=>`<li><span class="w" dir="ltr">${esc(w.w)}</span><span>${esc(w.ar)}</span></li>`).join('')}</ul>`
-        : `<div class="d" style="font-size:13px;color:#8b7f6e;margin-top:8px">${T('اقرأ فصلًا لتظهر كلماته هنا.','Read a chapter and its words appear here.')}</div>`}
-    </div>
-    <div class="sectionnote">${T('ثلاث كلمات في المرة','Three words at a time')}</div>
-    ${list.length? list.slice(0,60).map(w=>{
-      const key=w.lv+':'+w.w, on=!!S.saved[key];
-      return `<div class="wordcard" style="--lvl:${lvl(w.lv).hex}">
-        <div class="row1">
-          <span class="badge">${w.lv}</span>
-          <button class="spk" data-act="say" data-w="${esc(w.w)}">${IC.speaker}</button>
-        </div>
-        <div class="word en" dir="ltr" style="text-align:right">${esc(w.w)}</div>
-        <div class="ar">${esc(w.ar)}</div>
-        <button class="save ${on?'saved':''}" data-act="saveword" data-key="${key}">${on?T('محفوظة ✓','Saved ✓'):T('احفظها','Save it')}</button>
-      </div>`}).join('') : `<div class="empty">${T('لا توجد كلمات مطابقة','No matching words')}</div>`}
-  </section>`;
-}
-
-function viewLevels(){
-  const pos = {A1:[4,6],A2:[14,62],B1:[40,30],B2:[62,62],C1:[74,6]};
-  return `<section class="screen">
-    ${topbar()}
-    <div class="wmap">
-      <svg class="path" viewBox="0 0 100 100" preserveAspectRatio="none">
-        <path d="M12 18 L22 70 L48 44 L70 70 L82 18" fill="none" stroke="rgba(255,255,255,.10)" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
-        <path d="M12 18 L22 70 L48 44 L70 70 L82 18" fill="none" stroke="rgba(200,105,138,.42)" stroke-width="1.2" stroke-dasharray="1 6" stroke-linecap="round"/>
-      </svg>
-      ${LEVELS.map(l=>{
-        const [x,y]=pos[l.id]; const open=lvOpen(l.id); const cur=currentLevel()===l.id;
-        return `<button class="node ${open?'':'locked'} ${cur?'cur':''}" style="left:${x}%;top:${y}%;background:${l.hex}"
-          data-act="pickLevel" data-v="${l.id}">${l.id}<small>${Math.round(lvProgress(l.id)*100)}%</small></button>`;
-      }).join('')}
-    </div>
-    <div class="milestones">
-      ${LEVELS.map(l=>`<i class="${certDone(l.id)?'done':''}">${certDone(l.id)?IC.check:''}</i>`).join('')}
-    </div>
-    <div class="maplabel">${T('المستويات','Levels')}<b>${currentLevel()}</b></div>
-    <div class="card pad" style="margin-top:18px">
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
-        <b style="font-size:15px">${T('مسارك الحالي','Your current path')}</b>
-        <span style="color:var(--text-mute);font-size:12.5px">${Math.round(lvProgress(currentLevel())*100)}%</span>
-      </div>
-      <div class="progline" style="margin:6px 0 12px"><i style="width:${Math.round(lvProgress(currentLevel())*100)}%"></i></div>
-      <p class="sub" style="margin-bottom:12px">${T('اختر مستوى لتقرأ قصصه ودروسه، أو تابع من حيث توقفت.','Pick a level to read its stories and lessons, or continue where you stopped.')}</p>
-      <a class="btn primary sm" href="#/library">${T('افتح المكتبة','Open the library')}</a>
-    </div>
-  </section>`;
-}
-
-function viewSources(){
-  const lv = S.srcLv || currentLevel();
-  const list = SOURCES.filter(s=>s.lv===lv);
-  const p = Math.round(lvProgress(lv)*100);
-  const total = list.length;
-  return `<section class="screen">
-    ${topbar()}
-    <div class="tabs">
-      <a class="tab" href="#/library">${IC.book}<span>${T('القراءة','Reading')}</span></a>
-      <a class="tab on" href="#/sources"><span class="yt">${IC.yt}</span><span>${T('المصادر','Sources')}</span></a>
-    </div>
-    <div class="src-head">
-      <div class="l"><b>${lv} ${T(lvl(lv).ar,lvl(lv).en)}</b> <span>· ${total} ${T('مصدر','sources')}</span></div>
-      <div class="r"><b>${p}%</b>${T('من مسار','of the path')} ${lv}</div>
-    </div>
-    <div class="progline"><i style="width:${p}%"></i></div>
-
-    ${list.map((s,i)=>`
-      <div class="video">
-        <div class="th" style="background:linear-gradient(140deg,${tint(i,0)},${tint(i,1)})">
-          <span class="bigplay">${IC.play}</span>
-          <span class="dur">${T('يوتيوب','YouTube')}</span>
-        </div>
-        <div class="meta">
-          ${i===0?`<span class="here">${T('أنت هنا','You are here')}</span>`:''}
-          <div class="t">${esc(s.t)}</div>
-          <div class="c">${esc(s.ch)} · ${esc(s.course)}</div>
-          <a class="watch" href="${s.url}" target="_blank" rel="noopener">${T('شاهد الفيديو','Watch the video')} ${IC.play}</a>
-        </div>
-      </div>`).join('')}
-
-    <div class="stepswrap">
-      <div class="h"><b>${T('مسار','Path')} ${lv}: ${T('خطوة بخطوة','step by step')}</b><span>${total} ${T('مصدر','sources')}</span></div>
-      <div class="progline" style="margin:0 0 8px"><i style="width:${p}%"></i></div>
-      <div style="display:flex;justify-content:space-between;font-size:12.5px;color:var(--text-mute)">
-        <span>${p}% ${T('من مسار','of the path')} ${lv}</span><span>${T('يتبقى','Remaining')} ${total} ${T('فيديو في المسار كله','videos in the whole path')}</span>
-      </div>
-      <div class="foot">${T('افتح المصادر بالترتيب، ثم ارجع للقصة.','Open the sources in order, then come back to the story.')}</div>
-      <a class="btn primary sm" href="${list[0].url}" target="_blank" rel="noopener">${T('افتح مسار المصادر','Open the sources path')}</a>
-    </div>
-
-    <div class="seg" style="margin-top:16px">
-      ${LEVELS.map(l=>`<button class="${l.id===lv?'on':''}" data-act="srcLv" data-v="${l.id}">${l.id}</button>`).join('')}
-    </div>
-  </section>`;
-}
-
-function viewExams(){
-  return `<section class="screen">
-    ${topbar()}
-    <h1 class="h1">${T('الاختبارات','Exams')}</h1>
-    <p class="sub">${T('امتحان واحد لكل مستوى، وشهادة عند الاجتياز.','One exam per level, and a certificate when you pass.')}</p>
-    ${LEVELS.map(l=>{
-      const score = examOf(l.id), open = lvOpen(l.id);
-      return `<div class="card pad" style="margin-top:12px">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
-          <div>
-            <div class="eyebrow" style="color:${l.hex}">${l.id} · ${T(l.ar,l.en)}</div>
-            <div style="font-weight:800;margin-top:2px">${EXAMS[l.id].qs.length} ${T('أسئلة','questions')} · ${EXAMS[l.id].pass}% ${T('للنجاح','to pass')}</div>
-            <div style="color:var(--text-mute);font-size:12.5px;margin-top:3px">${score? `${T('نتيجتك','Your score')}: ${score}%` : T('لم تجرّب بعد','Not taken yet')}</div>
-          </div>
-          <a class="btn ${open?'primary':'ghost'} sm" style="width:120px" href="${open?`#/exam/${l.id}`:'#'}" ${open?'':'data-act="lockedLevel"'}>${score>=EXAMS[l.id].pass? T('أعد','Retake') : T('ابدأ','Start')}</a>
-        </div>
-      </div>`;
-    }).join('')}
-  </section>`;
-}
-
-function viewExamRun(lv){
-  const ex = EXAMS[lv];
-  return `<section class="screen">
-    ${topbar()}
-    <h1 class="h1">${T('اختبار','Exam')} ${lv}</h1>
-    <p class="sub">${T('اختر إجابة واحدة لكل سؤال. النجاح عند','One answer per question. Pass mark')} ${ex.pass}%.</p>
-    <form id="examform" data-lv="${lv}">
-      ${ex.qs.map((q,i)=>`
-        <div class="qcard">
-          <div class="qn">${T('سؤال','Question')} <i>${i+1} / ${ex.qs.length}</i></div>
-          <div class="q">${esc(q.q)}</div>
-          ${q.opts.map((o,j)=>`<button type="button" class="opt" data-act="pick" data-q="${i}" data-o="${j}"><span class="k">${'ABCD'[j]}</span><span dir="auto">${esc(o)}</span></button>`).join('')}
-        </div>`).join('')}
-      <button type="submit" class="btn primary">${T('سلّم الاختبار','Submit exam')}</button>
-    </form>
-    <div id="examresult"></div>
-  </section>`;
-}
-
-function viewCerts(){
-  const lv = S.certLv || currentLevel();
-  const conds = CONDS(lv);
-  const open = conds.every(c=>c.ok);
-  return `<section class="screen">
-    ${topbar()}
-    <h1 class="h1">${T('الامتحانات والشهادات','Exams and certificates')}</h1>
-    <p class="sub">${T('امتحان واحد لكل مستوى، وشهادة عند الاجتياز.','One exam per level, and a certificate when you pass.')}</p>
-
-    <div class="certwrap">
-      <div class="hd"><span>${T('شهادة','Certificate')} ${lv}</span><span style="color:#8b7f6e;font-size:12.5px">${open?T('صادرة','Issued'):T('مغلقة','Locked')}</span></div>
-      <div class="certprev" data-act="zoomCert" data-lv="${lv}" data-open="${open?1:0}">
-        ${open?'':`<div class="certlock"><span>${IC.lock}${T('مغلقة','Locked')}</span></div>`}
-      </div>
-      <div class="zoomhint">${T('اضغط على الشهادة لتكبيرها','Tap the certificate to enlarge it')}</div>
-      <p class="certnote">${T('هذه هي الشهادة التي تسعى إليها، وتصدر عندما تكتمل كل الشروط أدناه.','This is the certificate you are working towards. It is issued when every condition below is complete.')}</p>
-      ${open? `<div class="certbtns">
-        <button class="btn rose" data-act="downloadCert" data-lv="${lv}">${T('تحميل PNG · A4','Download PNG · A4')}</button>
-        <button class="btn ghost" data-act="downloadCertPdf" data-lv="${lv}">${T('تحميل PDF · A4','Download PDF · A4')}</button>
-      </div>`:''}
-    </div>
-
-    ${conds.map(c=>`<div class="cond ${c.ok?'ok':''}">
-      <span>${T(c.ar,c.en)}</span>
-      <span class="st">${c.ok?IC.check:IC.lock} ${c.st}</span>
-    </div>`).join('')}
-
-    <div style="margin-top:16px">
-      <a class="btn ${open?'ghost':'primary'}" href="#/exam/${lv}">${T('ابدأ اختبار','Start the exam')} ${lv}</a>
-    </div>
-    <div class="seg" style="margin-top:16px">
-      ${LEVELS.map(l=>`<button class="${l.id===lv?'on':''}" data-act="certLv" data-v="${l.id}">${l.id}</button>`).join('')}
-    </div>
-  </section>`;
-}
-
-/* ---------- images (filled by build) ---------- */
-const IMG = window.__IMG__ || {};
-
-/* ---------- router ---------- */
-function render(){
-  const h = location.hash || '#/home';
-  const app = $('#app');
-  const parts = h.replace(/^#\/?/,'').split('/');
-  const root = parts[0]||'home';
-  let html='', nav='#/home';
-  if(root==='home'){ html=viewHome(); nav='#/home'; }
-  else if(root==='library'){ html=viewLibrary(); nav='#/library'; }
-  else if(root==='story'){ html=viewStory(parts[1]); nav='#/library'; }
-  else if(root==='read'){ html=viewReader(parts[1],parts[2]); nav='#/library'; }
-  else if(root==='vocab'){ html=viewVocab(); nav='#/vocab'; }
-  else if(root==='levels'){ html=viewLevels(); nav='#/levels'; }
-  else if(root==='sources'){ html=viewSources(); nav='#/library'; }
-  else if(root==='exam'){ html= parts[1]? viewExamRun(parts[1]) : viewExams(); nav='#/exam'; }
-  else if(root==='speak'){ html= parts[1]? viewSpeakScene(parts[1]) : viewSpeak(); nav='#/speak'; }
-  else if(root==='certs'){ html=viewCerts(); nav='#/certs'; }
-  else { html=viewHome(); }
-  const isReader = root==='read';
-  app.innerHTML = isReader? html : html + bottomnav(nav);
-  window.scrollTo(0,0);
-  if(isReader) markChapterRead(parts[1], parseInt(parts[2]||0,10));
-  if(root==='certs') mountCertPreview();
-  if(root==='speak' && parts[1]) spkStart(parts[1]);
-  if(root==='vocab'){ const i=$('#vocq'); if(i) i.addEventListener('input',e=>{ S.vocQ=e.target.value; save(); debounceVocab(); }); }
-}
-let vt;
-function debounceVocab(){ clearTimeout(vt); vt=setTimeout(()=>{ const h=location.hash; const q=S.vocQ||''; render(); const i=$('#vocq'); if(i){ i.value=q; i.focus(); i.setSelectionRange(q.length,q.length);} },260); }
-
-function markChapterRead(id,i){
-  const b=bookById(id); if(!b) return;
-  const k=readKey(b,i);
-  if(!S.read[k]){ S.read[k]=1; save(); }
-}
-
-/* ---------- events ---------- */
-document.addEventListener('click', e=>{
-  const t = e.target.closest('[data-act]'); if(!t) return;
-  const act = t.dataset.act;
-  if(act==='go'){ location.hash = t.dataset.v; return; }
-  if(act==='lang'){ S.lang = S.lang==='ar'?'en':'ar'; save(); render(); return; }
-  if(act==='theme'){ S.theme = t.dataset.v; document.documentElement.dataset.theme=S.theme; save(); render(); return; }
-  if(act==='rename'){
-    sheet(T('اسمك','Your name'), `<p class="sub">${T('سيظهر في الترحيب وعلى الشهادة.','It appears in the greeting and on the certificate.')}</p>
-      <div class="searchbox" style="margin-top:10px"><input id="nm" value="${esc(S.name||'Amer')}" placeholder="Amer"></div>
-      <button class="btn primary" data-act="saverename">${T('حفظ','Save')}</button>`);
-    return;
-  }
-  if(act==='saverename'){ const v=$('#nm').value.trim()||'Amer'; S.name=v; save(); closeSheet(); render(); return; }
-  if(act==='closeSheet'){ closeSheet(); return; }
-  if(act==='vocfilter'){
-    const order=['A1','A2','B1','B2','C1','all'];
-    const i=order.indexOf(S.vocLv||currentLevel());
-    S.vocLv=order[(i+1)%order.length]; save(); render(); return;
-  }
-  if(act==='libseg'){ S.libSeg=t.dataset.v; save(); render(); return; }
-  if(act==='srcLv'){ S.srcLv=t.dataset.v; save(); render(); return; }
-  if(act==='certLv'){ S.certLv=t.dataset.v; save(); render(); return; }
-  if(act==='pickLevel'){
-    const v=t.dataset.v;
-    if(!lvOpen(v)){ toast(T('أكمل مستواك الحالي أولاً','Finish your current level first')); return; }
-    S.certLv=v; save(); location.hash='#/library'; return;
-  }
-  if(act==='lockedBook'){ toast(T('أكمل القصة السابقة لتفتح هذه','Finish the previous story to unlock this one')); return; }
-  if(act==='lockedLevel'){ toast(T('أكمل مستواك الحالي أولاً','Finish your current level first')); return; }
-  if(act==='saveword'){
-    const k=t.dataset.key; if(S.saved[k]) delete S.saved[k]; else S.saved[k]=1;
-    save(); render(); toast(S.saved[k]? T('تم الحفظ','Saved') : T('أُزيلت','Removed')); return;
-  }
-  if(act==='say'){
-    e.preventDefault();
-    if('speechSynthesis' in window){ const u=new SpeechSynthesisUtterance(t.dataset.w); u.lang='en-US'; u.rate=.9; speechSynthesis.cancel(); speechSynthesis.speak(u); }
-    return;
-  }
-  if(act==='listen'){
-    const b=bookById(t.dataset.book), i=parseInt(t.dataset.ch,10);
-    const pages=b.chapters[i].pages;
-    const bar=$('#audiobar');
-    if(!bar){ location.hash=`#/read/${b.id}/${i}`; setTimeout(()=>{ const bb=$('#audiobar'); if(bb){ bb.hidden=false; startAudio(pages,bb);} },120); return; }
-    bar.hidden=false; startAudio(pages,bar); return;
-  }
-  if(act==='audioplay'){
-    const bar=$('#audiobar'); const book=bar.closest('.reader');
-    const b=bookById(book.dataset.book), i=parseInt(book.dataset.ch,10);
-    if(speech.playing){ speech.stop(); t.innerHTML=IC.play; }
-    else startAudio(b.chapters[i].pages, bar);
-    return;
-  }
-  if(act==='audiospeed'){
-    speech.rate = speech.rate===0.75?1: speech.rate===1?1.25:0.75;
-    t.textContent='×'+speech.rate;
-    if(speech.playing){ const bar=$('#audiobar'); const book=bar.closest('.reader'); const b=bookById(book.dataset.book), i=parseInt(book.dataset.ch,10); startAudio(b.chapters[i].pages,bar); }
-    return;
-  }
-  if(act==='audioclose'){ speech.stop(); $('#audiobar').hidden=true; return; }
-  if(act==='exitReader'){ speech.stop(); location.hash='#/story/'+$('.reader').dataset.book; return; }
-  if(act==='readerMenu'){
-    const rd=$('.reader'); const b=bookById(rd.dataset.book), i=parseInt(rd.dataset.ch,10);
-    sheet(b.ar, `<p class="sub">${esc(b.chapters[i].en)}</p>
-      <div style="display:grid;gap:8px;margin-top:12px">
-        ${b.chapters.map((c,j)=>`<a class="opt ${j===i?'on':''}" href="#/read/${b.id}/${j}"><span class="k">${j+1}</span><span>${esc(c.ar)}</span></a>`).join('')}
-      </div>
-      <a class="btn ghost" style="margin-top:12px" href="#/story/${b.id}">${T('صفحة القصة','Story page')}</a>`);
-    return;
-  }
-  if(act==='chapterQuiz'){
-    const b=bookById(t.dataset.book), i=parseInt(t.dataset.ch,10);
-    const words=b.chapters[i].words;
-    const opts = words.map(w=>w.ar);
-    sheet(T('اسئلة الفصل','Chapter questions'), words.map((w,k)=>`
-      <div class="qcard" style="margin-bottom:10px">
-        <div class="qn">${T('ما معنى','What does')} <span class="en" style="font-size:16px;color:var(--text)">${esc(w.w)}</span> ?</div>
-        <div id="q${k}" style="margin-top:8px">${opts.map(o=>`<button type="button" class="opt" data-act="quizpick" data-q="${k}" data-ok="${o===w.ar?1:0}" data-o="${esc(o)}"><span class="k">•</span><span>${esc(o)}</span></button>`).join('')}</div>
-      </div>`).join(''));
-    return;
-  }
-  if(act==='quizpick'){
-    const ok=t.dataset.ok==='1';
-    t.classList.add(ok?'right':'wrong');
-    if(!ok){ const sib=t.parentElement.querySelectorAll('.opt'); sib.forEach(s=>{ if(s.dataset.ok==='1') s.classList.add('right'); }); }
-    return;
-  }
-  if(act==='pick'){
-    const card=t.closest('.qcard');
-    card.querySelectorAll('.opt').forEach(o=>o.classList.remove('on'));
-    t.classList.add('on');
-    return;
-  }
-  if(act==='downloadCert'){ e.preventDefault(); downloadCert(t.dataset.lv); return; }
-  if(act==='downloadCertPdf'){ e.preventDefault(); downloadCertPdf(t.dataset.lv); return; }
-  const sayEl = e.target.closest('[data-say]');
-  if(sayEl){ e.preventDefault(); spkSay(sayEl.dataset.say, parseFloat(sayEl.dataset.rate||'0.95')); return; }
-  const rtEl = e.target.closest('[data-retry]');
-  if(rtEl){ e.preventDefault(); spkRetryWord(rtEl.dataset.retry, rtEl); return; }
-  if(act==='spkAgain'){ e.preventDefault(); SPK=null; spkStart(t.dataset.v); return; }
-  if(act==='zoomCert'){ e.preventDefault(); openCertZoom(t.dataset.lv); return; }
-  if(act==='closeZoom'){ e.preventDefault(); const z=$('.certzoom'); if(z) z.remove(); document.body.style.overflow=''; return; }
-});
-
-function startAudio(pages, bar){
-  const now=$('#tnow'), tot=$('#ttot'), fill=bar.querySelector('.tline i'), pp=bar.querySelector('.pp');
-  const words=pages.join(' ').split(/\s+/).length;
-  tot.textContent = mmss(words/150*60/speech.rate);
-  pp.innerHTML = IC.pause;
-  speech.speak(pages, (p,el)=>{ fill.style.width=Math.round(p*100)+'%'; now.textContent=mmss(el); },
-    ()=>{ pp.innerHTML=IC.play; fill.style.width='100%'; });
-}
-
-/* exam submit */
-document.addEventListener('submit', e=>{
-  if(e.target.id!=='examform') return;
-  e.preventDefault();
-  const lv=e.target.dataset.lv, ex=EXAMS[lv];
-  let right=0;
-  ex.qs.forEach((q,i)=>{
-    const chosen=e.target.querySelector(`.opt.on[data-q="${i}"]`);
-    const card=e.target.querySelectorAll('.qcard')[i];
-    card.querySelectorAll('.opt').forEach(o=>{ o.disabled=true; });
-    if(chosen && +chosen.dataset.o===q.a){ right++; chosen.classList.add('right'); }
-    else { if(chosen) chosen.classList.add('wrong'); card.querySelectorAll('.opt').forEach(o=>{ if(+o.dataset.o===q.a) o.classList.add('right'); }); }
-  });
-  const pct=Math.round(right/ex.qs.length*100);
-  if(pct>examOf(lv)) S.exams[lv]=pct;
-  save();
-  const pass = pct>=ex.pass;
-  $('#examresult').innerHTML = `<div class="scorecard" style="margin-top:16px">
-    <div class="big">${pct}%</div>
-    <div class="lbl">${right} ${T('من','of')} ${ex.qs.length} ${T('صحيحة','correct')}</div>
-    <div style="margin-top:10px;font-weight:800;color:${pass?'#6f9f7f':'var(--rose)'}">${pass?T('ناجح 🎉','Passed 🎉'):T('لم تنجح هذه المرة','Not this time')}</div>
-    <a class="btn ${pass?'primary':'ghost'}" style="margin-top:14px" href="#/certs">${T('اذهب للشهادات','Go to certificates')}</a>
-  </div>`;
-  window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'});
-});
-
-/* boot */
-document.documentElement.dataset.theme = S.theme;
-window.addEventListener('hashchange', render);
-window.addEventListener('load', render);
-render();
-
 /* ===== certificate renderer (A4 landscape, print quality) ===== */
 const CERT_W = 1000, CERT_H = 707.1;              /* A4 landscape ratio 1.414 */
 const CERT_SERIF = '"Cormorant Garamond", Georgia, "Times New Roman", serif';
@@ -2827,6 +2084,749 @@ function spkFinish(){
   spkSay('Well done! You finished this conversation.', 0.95);
   SPK.busy = false;
 }
+
+/* ===== Amer Karim — app ===== */
+const $  = (s,r=document)=>r.querySelector(s);
+const $$ = (s,r=document)=>[...r.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- state ---------- */
+const KEY='amer-karim-en-v1';
+let S = Object.assign({name:'Amer', theme:'dark', lang:'ar', read:{}, saved:{}, exams:{}}, (()=>{
+  try{ return JSON.parse(localStorage.getItem(KEY)||'{}') }catch(e){ return {} }
+})());
+const save = ()=>{ try{ localStorage.setItem(KEY, JSON.stringify(S)) }catch(e){} };
+const T = (ar,en)=> S.lang==='en' ? en : ar;
+const lvl = id => LEVELS.find(l=>l.id===id) || LEVELS[0];
+const bookById = id => BOOKS.find(b=>b.id===id);
+const booksOf = lv => BOOKS.filter(b=>b.lv===lv);
+const wordsOf = lv => VOCAB.filter(w=>w.lv===lv);
+
+const readKey = (b,i)=> b.id+':'+i;
+const isRead  = (b,i)=> !!S.read[readKey(b,i)];
+const bookRead = b => b.chapters.filter((c,i)=>isRead(b,i)).length;
+const bookDone = b => bookRead(b)===b.chapters.length;
+const lvChapters = lv => booksOf(lv).reduce((n,b)=>n+b.chapters.length,0);
+const lvRead = lv => booksOf(lv).reduce((n,b)=>n+bookRead(b),0);
+const lvProgress = lv => { const t=lvChapters(lv); return t? lvRead(lv)/t : 0; };
+const savedOf = lv => Object.keys(S.saved).filter(k=>k.startsWith(lv+':'));
+const examOf  = lv => S.exams[lv]||0;
+const doneBooks = lv => booksOf(lv).filter(bookDone).length;
+
+const lvOpen = lv => {
+  const i = LEVELS.findIndex(l=>l.id===lv);
+  if(i<=0) return true;
+  return lvProgress(LEVELS[i-1].id) >= 0.6;
+};
+const bookOpen = b => {
+  const list = booksOf(b.lv);
+  const i = list.findIndex(x=>x.id===b.id);
+  return i<=0 || bookDone(list[i-1]);
+};
+const currentLevel = ()=> { for(const l of LEVELS){ if(!certDone(l.id)) return l.id } return 'C1'; };
+
+const CONDS = lv => {
+  const total = lvChapters(lv), read = lvRead(lv);
+  const books = doneBooks(lv), needBooks = Math.min(2, booksOf(lv).length);
+  const words = savedOf(lv).length, needWords = 20;
+  const exam = examOf(lv);
+  return [
+    { ok: read>=total, ar:`كل فصول المستوى`, en:`All chapters in the level`, st:`${read} ${T('من','of')} ${total}` },
+    { ok: books>=needBooks, ar:`اقرأ ${needBooks} من قصص المستوى`, en:`Read ${needBooks} stories in the level`, st:`${Math.min(books,needBooks)} ${T('من','of')} ${needBooks}` },
+    { ok: words>=needWords, ar:`احفظ ${needWords} من كلمات المستوى`, en:`Save ${needWords} level words`, st:`${Math.min(words,needWords)} ${T('من','of')} ${needWords}` },
+    { ok: exam>=70, ar:`نتيجة اختبار ${lv}`, en:`${lv} exam score`, st:`${exam}%` }
+  ];
+};
+const certDone = lv => CONDS(lv).every(c=>c.ok);
+
+const words4you = ()=> {
+  const out=[];
+  BOOKS.forEach(b=>b.chapters.forEach((c,i)=>{
+    if(isRead(b,i)) c.words.forEach(w=>{ if(!out.find(x=>x.w===w.w)) out.push({...w,lv:b.lv,book:b.ar}) });
+  }));
+  return out;
+};
+const ACH = ()=> {
+  const totalRead = Object.keys(S.read).length;
+  const anyBook = BOOKS.some(bookDone);
+  const words = Object.keys(S.saved).length;
+  const anyExam = Object.values(S.exams).some(v=>v>=70);
+  const anyCert = LEVELS.some(l=>certDone(l.id));
+  const lv2 = LEVELS.slice(1).some(l=>lvOpen(l.id));
+  return ACHIEVEMENTS.map(a=>({...a, on:({
+    first_read: totalRead>=1, first_book:anyBook, words20: words>=20, words50: words>=50,
+    exam_pass: anyExam, cert: anyCert, level_up: lv2
+  })[a.id]}));
+};
+
+/* ---------- toast / sheet ---------- */
+let toastT;
+function toast(msg){
+  let t=$('.toast'); if(!t){ t=document.createElement('div'); t.className='toast'; document.body.appendChild(t); }
+  t.innerHTML = `<span>${esc(msg)}</span>`;
+  clearTimeout(toastT); toastT=setTimeout(()=>t.remove(), 2200);
+}
+function sheet(title, body){
+  closeSheet();
+  const bg=document.createElement('div'); bg.className='sheet-bg';
+  bg.innerHTML=`<div class="sheet"><div class="sh"><b>${esc(title)}</b><button class="x" data-act="closeSheet">✕</button></div>${body}</div>`;
+  bg.addEventListener('click',e=>{ if(e.target===bg) closeSheet(); });
+  document.body.appendChild(bg);
+}
+const closeSheet = ()=>{ const b=$('.sheet-bg'); if(b) b.remove(); };
+
+/* ---------- speech ---------- */
+const speech = {
+  playing:false, rate:0.75, idx:0, timer:null, total:0, start:0,
+  supported: ()=> 'speechSynthesis' in window,
+  stop(){ try{ speechSynthesis.cancel() }catch(e){} this.playing=false; clearInterval(this.timer); this.timer=null; },
+  speak(pages, onTick, onEnd){
+    if(!this.supported()){ toast(T('المتصفح لا يدعم الصوت','Audio is not supported here')); return; }
+    this.stop();
+    const text = pages.join(' ');
+    const words = text.split(/\s+/).length;
+    this.total = Math.round(words/150*60/this.rate);
+    this.playing=true; this.start=Date.now();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang='en-US'; u.rate=this.rate; u.pitch=1;
+    u.onend = ()=>{ this.stop(); onEnd&&onEnd(); };
+    u.onerror = ()=>{ this.stop(); onEnd&&onEnd(); };
+    speechSynthesis.speak(u);
+    this.timer = setInterval(()=>{
+      const el = Date.now()-this.start;
+      onTick && onTick(Math.min(1, (el/1000)/this.total), el/1000);
+    }, 250);
+  }
+};
+const mmss = s => { s=Math.max(0,Math.round(s)); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); };
+
+/* ---------- icons ---------- */
+const IC = {
+  home:'<svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1z"/></svg>',
+  book:'<svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5V5.5"/></svg>',
+  star:'<svg viewBox="0 0 24 24"><path d="M12 3.6l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8L3.5 9.8l5.9-.9z"/></svg>',
+  map:'<svg viewBox="0 0 24 24"><path d="M9 4l6 2 5-2v14l-5 2-6-2-5 2V6z"/><path d="M9 4v14M15 6v14"/></svg>',
+  bolt:'<svg viewBox="0 0 24 24"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></svg>',
+  cert:'<svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="5"/><path d="M8.5 13.5L7 21l5-2.5L17 21l-1.5-7.5"/></svg>',
+  play:'<svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M8 5l11 7-11 7z"/></svg>',
+  pause:'<svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><rect x="7" y="5" width="3.6" height="14" rx="1"/><rect x="13.4" y="5" width="3.6" height="14" rx="1"/></svg>',
+  check:'<svg viewBox="0 0 24 24"><path d="M4.5 12.5l5 5 10-11"/></svg>',
+  lock:'<svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2.5"/><path d="M8.5 10V7.5a3.5 3.5 0 0 1 7 0V10"/></svg>',
+  sun:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/></svg>',
+  moon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M20 14.5A8 8 0 0 1 9.5 4 8.2 8.2 0 1 0 20 14.5z"/></svg>',
+  speaker:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13L7.5 14.5H4z"/><path d="M16 9a4.5 4.5 0 0 1 0 6"/></svg>',
+  arrow:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px"><path d="M14 6l-6 6 6 6"/></svg>',
+  yt:'<svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M9 6l9 6-9 6z"/></svg>'
+};
+
+/* ---------- chrome ---------- */
+function topbar(){
+  const cur = currentLevel();
+  return `<header class="topbar">
+    <div class="brand"><span>Amer Karim</span><i class="dot"></i></div>
+    <div class="chips">
+      <button class="chip mic" data-act="go" data-v="#/speak" aria-label="conversation" title="محادثة">🎙️</button>
+      <button class="chip" data-act="lang">${S.lang==='ar'?'EN':'AR'}</button>
+      <div class="theme-toggle">
+        <button class="${S.theme==='light'?'on':''}" data-act="theme" data-v="light" aria-label="light">${IC.sun}</button>
+        <button class="${S.theme==='dark'?'on':''}" data-act="theme" data-v="dark" aria-label="dark">${IC.moon}</button>
+      </div>
+      <button class="chip avatar" data-act="rename" title="${esc(S.name)}">${esc((S.name||'A').trim()[0].toUpperCase())}</button>
+      <button class="chip lvl" data-act="go" data-v="#/levels">${cur}</button>
+    </div>
+  </header>`;
+}
+function bottomnav(active){
+  const items=[['#/home','home',T('يومي','Today')],['#/library','book',T('القراءة','Reading')],
+    ['#/vocab','star',T('المفردات','Words')],['#/levels','map',T('الخريطة','Map')],
+    ['#/exam','bolt',T('الاختبار','Exam')],['#/certs','cert',T('الشهادات','Certificates')]];
+  return `<nav class="bottomnav"><div class="inner">${items.map(([h,ic,lb])=>
+    `<a class="navbtn ${active===h?'on':''}" href="${h}">${IC[ic]}<span>${lb}</span></a>`).join('')}</div></nav>`;
+}
+
+/* ---------- views ---------- */
+function viewHome(){
+  const lv = currentLevel();
+  const books = booksOf(lv);
+  const next = books.find(b=>!bookDone(b)) || books[0];
+  const chapIdx = next.chapters.findIndex((c,i)=>!isRead(next,i));
+  const ch = chapIdx<0 ? 0 : chapIdx;
+  const srcs = SOURCES.filter(s=>s.lv===lv);
+  const nextSrc = srcs[0]||SOURCES[0];
+  const hour = new Date().getHours();
+  const hi = hour<12 ? T('صباح الخير','Good morning') : hour<18 ? T('مساء الخير','Good afternoon') : T('مساء الخير','Good evening');
+
+  return `<section class="screen">
+    ${topbar()}
+    <div class="hero-greet">
+      <div class="hi">${hi}،</div>
+      <div class="name">${esc(S.name||'Amer')}</div>
+    </div>
+
+    <div class="startcard" style="--c1:${lvl(lv).hex}">
+      <div class="art"><img src="${IMG[next.img]}" alt=""></div>
+      <span class="tag">${T('ابدأ من هنا','Start here')}</span>
+      <h3>${T('أول قصة','First story')}: ${esc(next.ar)}</h3>
+      <div class="sub" style="max-width:62%">${T('اقرأ صفحة صفحة، واستمع في أي وقت.','Read page by page, listen any time.')}</div>
+      <a class="go" href="#/story/${next.id}">${T('افتح أول قصة','Open the first story')} ${IC.arrow}</a>
+    </div>
+
+    <div class="pillrow">
+      <div class="pill"><span class="yt">${IC.yt}</span>${T('المصادر','Sources')}</div>
+      <a class="linkmore" href="#/sources">${T('كل المصادر','All sources')} ←</a>
+    </div>
+    <p class="sub">${T('روابط مختارة تكمل دروسك.','Chosen links that complete your lessons.')}</p>
+
+    <div class="grid2" style="margin-top:12px">
+      ${srcs.slice(0,4).map((s,i)=>`
+        <a class="vcard" href="${s.url}" target="_blank" rel="noopener">
+          <div class="vthumb" style="background:linear-gradient(140deg,${tint(i,0)},${tint(i,1)})">
+            <span class="chname">${esc(s.ch)}</span>
+            <span class="bigplay">${IC.play}</span>
+          </div>
+          <div class="vmeta"><div class="t">${esc(s.t)}</div><div class="c">${esc(s.ch)}</div></div>
+        </a>`).join('')}
+    </div>
+
+    <div class="pillrow" style="margin-bottom:0">
+      <div class="pill" style="background:transparent;border-color:var(--line-strong)">${lv}</div>
+      <span class="linkmore">${T('الفيديو التالي في مسارك','Next video in your path')}</span>
+    </div>
+    <a class="nextrow" href="${nextSrc.url}" target="_blank" rel="noopener">
+      <div class="vthumb" style="background:linear-gradient(140deg,#2a2438,#3b2f45)"><span class="bigplay">${IC.play}</span></div>
+      <div style="flex:1;min-width:0">
+        <div class="t">${esc(nextSrc.t)}</div>
+        <div class="c">${esc(nextSrc.ch)} · ${esc(nextSrc.course)}</div>
+      </div>
+    </a>
+  </section>`;
+}
+function tint(i,a){
+  const sets=[['#3b2f45','#2a2438'],['#4a3340','#33283a'],['#33414a','#262f38'],['#443a2c','#2f2a22']];
+  return sets[i%4][a];
+}
+
+function viewLibrary(){
+  const seg = S.libSeg||'levels';
+  const openLv = currentLevel();
+  return `<section class="screen">
+    ${topbar()}
+    <h1 class="h1">${T('خريطة الرحلة','Journey map')}</h1>
+    <p class="sub">${T('القراءة كلها على طريق واحد: قصص وكتب. وما هو أعلى من مستواك يبقى مغلقًا حتى تصل إليه.','All reading is one road: stories and books. Anything above your level stays locked until you reach it.')}</p>
+
+    <div class="tabs">
+      <a class="tab on" href="#/library">${IC.book}<span>${T('القراءة','Reading')}</span></a>
+      <a class="tab" href="#/sources"><span class="yt">${IC.yt}</span><span>${T('المصادر','Sources')}</span></a>
+    </div>
+    <div class="seg">
+      ${[['levels',T('المستويات','Levels')],['stations',T('المحطات','Stations')],['badges',T('منجزاتك','Achievements')]].map(([k,l])=>
+        `<button class="${seg===k?'on':''}" data-act="libseg" data-v="${k}">${l}</button>`).join('')}
+    </div>
+    ${seg==='levels'? libraryLevels(openLv) : seg==='stations'? libraryStations() : libraryBadges()}
+  </section>`;
+}
+function libraryLevels(openLv){
+  return LEVELS.map(l=>{
+    const open = lvOpen(l.id);
+    const expanded = l.id===openLv || open && l.id===LEVELS.filter(x=>lvOpen(x.id)).slice(-1)[0].id;
+    const books = booksOf(l.id);
+    return `<div>
+      <div class="lvlhead ${open?'':'closed'}">
+        <div class="l"><span class="dot" style="background:${l.hex}"></span>${l.id} ${T(l.ar,l.en)}</div>
+        <div class="m">${open? (expanded?T('مفتوح','Open'):T('متابعة','Continue')) : T('مغلق','Locked')} · ${Math.round(lvProgress(l.id)*100)}%</div>
+      </div>
+      ${expanded? books.map(b=>bookCard(b)).join('') : ''}
+    </div>`;
+  }).join('');
+}
+function bookCard(b){
+  const open = bookOpen(b);
+  const done = bookDone(b);
+  return `<a class="bookcard ${open?'':'locked'}" href="${open?`#/story/${b.id}`:'#'}" ${open?'':'data-act="lockedBook"'}>
+    <div class="cover">
+      <img src="${IMG[b.img]}" alt="">
+      ${open? '' : `<span class="lock">${IC.lock}</span>`}
+    </div>
+    <div class="body">
+      <div class="lv">${b.lv}${done? ' · '+T('مكتملة','Finished') : ''}</div>
+      <div class="bt" dir="ltr" style="text-align:right">${esc(b.en)}</div>
+      <div class="ba">${esc(b.ar)}</div>
+      <div class="btm">
+        <div class="tags">${b.tags.map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div>
+        <div class="ch"><b>${b.chapters.length}</b>${T('فصول','chapters')}</div>
+      </div>
+      <div class="ghostmark">${b.lv}</div>
+    </div>
+  </a>`;
+}
+function libraryStations(){
+  return LEVELS.map((l,i)=>{
+    const open = lvOpen(l.id);
+    const p = Math.round(lvProgress(l.id)*100);
+    return `<div class="ach ${open?'on':'off'}">
+      <div class="ic" style="color:${l.hex}">${open?IC.check:IC.lock}</div>
+      <div style="flex:1">
+        <div class="t">${T('محطة','Station')} ${i+1} · ${l.id} ${T(l.ar,l.en)}</div>
+        <div class="d">${booksOf(l.id).length} ${T('قصص','stories')} · ${p}% ${T('مكتمل','complete')}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+function libraryBadges(){
+  return ACH().map(a=>`<div class="ach ${a.on?'on':'off'}">
+    <div class="ic">${a.ic}</div>
+    <div style="flex:1"><div class="t">${esc(a.t)}</div><div class="d">${esc(a.d)}</div></div>
+    <div class="d">${a.on?T('تم','Done'):T('لم يتم','Not yet')}</div>
+  </div>`).join('');
+}
+
+function viewStory(id){
+  const b = bookById(id); if(!b) return viewLibrary();
+  const done = bookRead(b), total=b.chapters.length;
+  const nextIdx = Math.max(0, b.chapters.findIndex((c,i)=>!isRead(b,i)));
+  const ch = b.chapters[nextIdx];
+  const mins = b.chapters.reduce((n,c)=>n+Math.max(1,Math.round(c.pages.join(' ').split(/\s+/).length/120)),0);
+  return `<section class="screen">
+    ${topbar()}
+    <div class="story-head">
+      <div class="lv">${b.lv}</div>
+      <h1>${esc(b.ar)}</h1>
+      <div class="meta">${total} ${T('فصول','chapters')} · ${mins} ${T('دقيقة','min')}</div>
+      <div class="bar"><i style="width:${Math.round(done/total*100)}%"></i></div>
+    </div>
+    <div class="story-hero"><img src="${IMG[b.img]}" alt=""></div>
+    <div class="chaptercard">
+      <div class="top">
+        <div class="kick">${T('اكمل من هنا','Continue from here')}</div>
+        <div class="en-t" dir="ltr" style="text-align:right">${esc(ch.en)}</div>
+        <div class="ar-t">${esc(ch.ar)}</div>
+        <div class="min"><span dir="ltr" style="unicode-bidi:isolate">${Math.max(1,Math.round(ch.pages.join(' ').split(/\s+/).length/120))}</span> ${T('دقيقة','min')}</div>
+      </div>
+      <div class="acts">
+        <a class="btn primary" href="#/read/${b.id}/${nextIdx}">${T('اكمل القراءة','Continue reading')} ${IC.arrow}</a>
+        <button class="btn ghost" data-act="listen" data-book="${b.id}" data-ch="${nextIdx}">${T('استمع','Listen')} ${IC.speaker}</button>
+      </div>
+    </div>
+    <h2 class="h2">${T('الفصول','Chapters')}</h2>
+    ${b.chapters.map((c,i)=>`
+      <a class="ach ${isRead(b,i)?'on':''}" href="#/read/${b.id}/${i}">
+        <div class="ic">${isRead(b,i)?IC.check:(i+1)}</div>
+        <div style="flex:1"><div class="t">${esc(c.ar)}</div><div class="d">${esc(c.en)}</div></div>
+        <div class="d">${Math.max(1,Math.round(c.pages.join(' ').split(/\s+/).length/120))} ${T('د','min')}</div>
+      </a>`).join('')}
+  </section>`;
+}
+
+function viewReader(id,idx){
+  const b = bookById(id); if(!b) return viewLibrary();
+  const i = Math.max(0,Math.min(b.chapters.length-1, parseInt(idx||0,10)));
+  const c = b.chapters[i];
+  return `<div class="reader" data-book="${b.id}" data-ch="${i}">
+    <div class="rbar">
+      <button class="rbtn" data-act="exitReader">✕</button>
+      <div class="ttl">${esc(b.ar)}</div>
+      <button class="rbtn" data-act="readerMenu">⋯</button>
+    </div>
+    <div class="rprog"><i style="width:${Math.round((i)/b.chapters.length*100)}%"></i></div>
+    <div class="rbody">
+      <div class="rimg"><img src="${IMG[c.img||b.img]}" alt=""></div>
+      <div class="pagecount">${esc(c.ar)} · <span dir="ltr" style="unicode-bidi:isolate">${esc(c.en)}</span></div>
+      <div class="rtext">${c.pages.map(p=>`<p>${esc(p)}</p>`).join('')}</div>
+      <button class="qbtn" data-act="chapterQuiz" data-book="${b.id}" data-ch="${i}">${T('اسئلة الفصل','Chapter questions')} ${IC.arrow}</button>
+      <div style="height:26px"></div>
+      <div style="display:flex;gap:10px;max-width:520px;margin:0 auto">
+        ${i>0?`<a class="btn ghost sm" style="flex:1" href="#/read/${b.id}/${i-1}">${T('السابق','Previous')}</a>`:''}
+        ${i<b.chapters.length-1?`<a class="btn primary sm" style="flex:1" href="#/read/${b.id}/${i+1}">${T('الفصل التالي','Next chapter')}</a>`:
+          `<a class="btn primary sm" style="flex:1" href="#/story/${b.id}">${T('أنهيت القصة','Finish story')}</a>`}
+      </div>
+    </div>
+    <div class="audiobar" id="audiobar" hidden>
+      <button class="pp" data-act="audioplay">${IC.play}</button>
+      <div class="track">
+        <div class="tline"><i style="width:0%"></i></div>
+        <div class="times"><span id="tnow">0:00</span><span id="ttot">0:00</span></div>
+      </div>
+      <button class="speed" data-act="audiospeed">×${speech.rate}</button>
+      <button class="close" data-act="audioclose">✕</button>
+    </div>
+  </div>`;
+}
+
+function viewVocab(){
+  const lvFilter = S.vocLv || currentLevel();
+  const q = (S.vocQ||'').trim().toLowerCase();
+  let list = VOCAB.filter(w=> (lvFilter==='all'||w.lv===lvFilter) && (!q || w.w.toLowerCase().includes(q) || w.ar.includes(q)));
+  const mine = words4you();
+  const saved = Object.keys(S.saved);
+  return `<section class="screen">
+    ${topbar()}
+    <h1 class="h1">${T('المفردات','Vocabulary')}</h1>
+    <p class="sub">${T('كل كلمات المنهج، مقسمة على المستويات. احفظ ما تحب أن تراجعه.','Every word in the curriculum, split by level. Save what you want to review.')}</p>
+
+    <button class="filterbar" data-act="vocfilter" style="width:100%">
+      <span>${T('تصفية','Filter')}</span>
+      <span>${T('المستوى','Level')}: <b>${lvFilter==='all'?T('الكل','All'):lvFilter}</b> · ${T('الحالة','Status')}: <b>${saved.length? saved.length+' '+T('محفوظة','saved') : T('كل الحالات','All')}</b></span>
+    </button>
+    <div class="searchbox">
+      <span style="color:#8b7f6e">⌕</span>
+      <input id="vocq" placeholder="${T('ابحث عن كلمة','Search a word')}" value="${esc(S.vocQ||'')}">
+    </div>
+    <div class="mywords">
+      <div class="hd"><span>${T('كلماتك من القراءة','Your words from reading')}</span><span>${mine.length}</span></div>
+      ${mine.length? `<ul>${mine.slice(0,6).map(w=>`<li><span class="w" dir="ltr">${esc(w.w)}</span><span>${esc(w.ar)}</span></li>`).join('')}</ul>`
+        : `<div class="d" style="font-size:13px;color:#8b7f6e;margin-top:8px">${T('اقرأ فصلًا لتظهر كلماته هنا.','Read a chapter and its words appear here.')}</div>`}
+    </div>
+    <div class="sectionnote">${T('ثلاث كلمات في المرة','Three words at a time')}</div>
+    ${list.length? list.slice(0,60).map(w=>{
+      const key=w.lv+':'+w.w, on=!!S.saved[key];
+      return `<div class="wordcard" style="--lvl:${lvl(w.lv).hex}">
+        <div class="row1">
+          <span class="badge">${w.lv}</span>
+          <button class="spk" data-act="say" data-w="${esc(w.w)}">${IC.speaker}</button>
+        </div>
+        <div class="word en" dir="ltr" style="text-align:right">${esc(w.w)}</div>
+        <div class="ar">${esc(w.ar)}</div>
+        <button class="save ${on?'saved':''}" data-act="saveword" data-key="${key}">${on?T('محفوظة ✓','Saved ✓'):T('احفظها','Save it')}</button>
+      </div>`}).join('') : `<div class="empty">${T('لا توجد كلمات مطابقة','No matching words')}</div>`}
+  </section>`;
+}
+
+function viewLevels(){
+  const pos = {A1:[4,6],A2:[14,62],B1:[40,30],B2:[62,62],C1:[74,6]};
+  return `<section class="screen">
+    ${topbar()}
+    <div class="wmap">
+      <svg class="path" viewBox="0 0 100 100" preserveAspectRatio="none">
+        <path d="M12 18 L22 70 L48 44 L70 70 L82 18" fill="none" stroke="rgba(255,255,255,.10)" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M12 18 L22 70 L48 44 L70 70 L82 18" fill="none" stroke="rgba(200,105,138,.42)" stroke-width="1.2" stroke-dasharray="1 6" stroke-linecap="round"/>
+      </svg>
+      ${LEVELS.map(l=>{
+        const [x,y]=pos[l.id]; const open=lvOpen(l.id); const cur=currentLevel()===l.id;
+        return `<button class="node ${open?'':'locked'} ${cur?'cur':''}" style="left:${x}%;top:${y}%;background:${l.hex}"
+          data-act="pickLevel" data-v="${l.id}">${l.id}<small>${Math.round(lvProgress(l.id)*100)}%</small></button>`;
+      }).join('')}
+    </div>
+    <div class="milestones">
+      ${LEVELS.map(l=>`<i class="${certDone(l.id)?'done':''}">${certDone(l.id)?IC.check:''}</i>`).join('')}
+    </div>
+    <div class="maplabel">${T('المستويات','Levels')}<b>${currentLevel()}</b></div>
+    <div class="card pad" style="margin-top:18px">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+        <b style="font-size:15px">${T('مسارك الحالي','Your current path')}</b>
+        <span style="color:var(--text-mute);font-size:12.5px">${Math.round(lvProgress(currentLevel())*100)}%</span>
+      </div>
+      <div class="progline" style="margin:6px 0 12px"><i style="width:${Math.round(lvProgress(currentLevel())*100)}%"></i></div>
+      <p class="sub" style="margin-bottom:12px">${T('اختر مستوى لتقرأ قصصه ودروسه، أو تابع من حيث توقفت.','Pick a level to read its stories and lessons, or continue where you stopped.')}</p>
+      <a class="btn primary sm" href="#/library">${T('افتح المكتبة','Open the library')}</a>
+    </div>
+  </section>`;
+}
+
+function viewSources(){
+  const lv = S.srcLv || currentLevel();
+  const list = SOURCES.filter(s=>s.lv===lv);
+  const p = Math.round(lvProgress(lv)*100);
+  const total = list.length;
+  return `<section class="screen">
+    ${topbar()}
+    <div class="tabs">
+      <a class="tab" href="#/library">${IC.book}<span>${T('القراءة','Reading')}</span></a>
+      <a class="tab on" href="#/sources"><span class="yt">${IC.yt}</span><span>${T('المصادر','Sources')}</span></a>
+    </div>
+    <div class="src-head">
+      <div class="l"><b>${lv} ${T(lvl(lv).ar,lvl(lv).en)}</b> <span>· ${total} ${T('مصدر','sources')}</span></div>
+      <div class="r"><b>${p}%</b>${T('من مسار','of the path')} ${lv}</div>
+    </div>
+    <div class="progline"><i style="width:${p}%"></i></div>
+
+    ${list.map((s,i)=>`
+      <div class="video">
+        <div class="th" style="background:linear-gradient(140deg,${tint(i,0)},${tint(i,1)})">
+          <span class="bigplay">${IC.play}</span>
+          <span class="dur">${T('يوتيوب','YouTube')}</span>
+        </div>
+        <div class="meta">
+          ${i===0?`<span class="here">${T('أنت هنا','You are here')}</span>`:''}
+          <div class="t">${esc(s.t)}</div>
+          <div class="c">${esc(s.ch)} · ${esc(s.course)}</div>
+          <a class="watch" href="${s.url}" target="_blank" rel="noopener">${T('شاهد الفيديو','Watch the video')} ${IC.play}</a>
+        </div>
+      </div>`).join('')}
+
+    <div class="stepswrap">
+      <div class="h"><b>${T('مسار','Path')} ${lv}: ${T('خطوة بخطوة','step by step')}</b><span>${total} ${T('مصدر','sources')}</span></div>
+      <div class="progline" style="margin:0 0 8px"><i style="width:${p}%"></i></div>
+      <div style="display:flex;justify-content:space-between;font-size:12.5px;color:var(--text-mute)">
+        <span>${p}% ${T('من مسار','of the path')} ${lv}</span><span>${T('يتبقى','Remaining')} ${total} ${T('فيديو في المسار كله','videos in the whole path')}</span>
+      </div>
+      <div class="foot">${T('افتح المصادر بالترتيب، ثم ارجع للقصة.','Open the sources in order, then come back to the story.')}</div>
+      <a class="btn primary sm" href="${list[0].url}" target="_blank" rel="noopener">${T('افتح مسار المصادر','Open the sources path')}</a>
+    </div>
+
+    <div class="seg" style="margin-top:16px">
+      ${LEVELS.map(l=>`<button class="${l.id===lv?'on':''}" data-act="srcLv" data-v="${l.id}">${l.id}</button>`).join('')}
+    </div>
+  </section>`;
+}
+
+function viewExams(){
+  return `<section class="screen">
+    ${topbar()}
+    <h1 class="h1">${T('الاختبارات','Exams')}</h1>
+    <p class="sub">${T('امتحان واحد لكل مستوى، وشهادة عند الاجتياز.','One exam per level, and a certificate when you pass.')}</p>
+    ${LEVELS.map(l=>{
+      const score = examOf(l.id), open = lvOpen(l.id);
+      return `<div class="card pad" style="margin-top:12px">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+          <div>
+            <div class="eyebrow" style="color:${l.hex}">${l.id} · ${T(l.ar,l.en)}</div>
+            <div style="font-weight:800;margin-top:2px">${EXAMS[l.id].qs.length} ${T('أسئلة','questions')} · ${EXAMS[l.id].pass}% ${T('للنجاح','to pass')}</div>
+            <div style="color:var(--text-mute);font-size:12.5px;margin-top:3px">${score? `${T('نتيجتك','Your score')}: ${score}%` : T('لم تجرّب بعد','Not taken yet')}</div>
+          </div>
+          <a class="btn ${open?'primary':'ghost'} sm" style="width:120px" href="${open?`#/exam/${l.id}`:'#'}" ${open?'':'data-act="lockedLevel"'}>${score>=EXAMS[l.id].pass? T('أعد','Retake') : T('ابدأ','Start')}</a>
+        </div>
+      </div>`;
+    }).join('')}
+  </section>`;
+}
+
+function viewExamRun(lv){
+  const ex = EXAMS[lv];
+  return `<section class="screen">
+    ${topbar()}
+    <h1 class="h1">${T('اختبار','Exam')} ${lv}</h1>
+    <p class="sub">${T('اختر إجابة واحدة لكل سؤال. النجاح عند','One answer per question. Pass mark')} ${ex.pass}%.</p>
+    <form id="examform" data-lv="${lv}">
+      ${ex.qs.map((q,i)=>`
+        <div class="qcard">
+          <div class="qn">${T('سؤال','Question')} <i>${i+1} / ${ex.qs.length}</i></div>
+          <div class="q">${esc(q.q)}</div>
+          ${q.opts.map((o,j)=>`<button type="button" class="opt" data-act="pick" data-q="${i}" data-o="${j}"><span class="k">${'ABCD'[j]}</span><span dir="auto">${esc(o)}</span></button>`).join('')}
+        </div>`).join('')}
+      <button type="submit" class="btn primary">${T('سلّم الاختبار','Submit exam')}</button>
+    </form>
+    <div id="examresult"></div>
+  </section>`;
+}
+
+function viewCerts(){
+  const lv = S.certLv || currentLevel();
+  const conds = CONDS(lv);
+  const open = conds.every(c=>c.ok);
+  return `<section class="screen">
+    ${topbar()}
+    <h1 class="h1">${T('الامتحانات والشهادات','Exams and certificates')}</h1>
+    <p class="sub">${T('امتحان واحد لكل مستوى، وشهادة عند الاجتياز.','One exam per level, and a certificate when you pass.')}</p>
+
+    <div class="certwrap">
+      <div class="hd"><span>${T('شهادة','Certificate')} ${lv}</span><span style="color:#8b7f6e;font-size:12.5px">${open?T('صادرة','Issued'):T('مغلقة','Locked')}</span></div>
+      <div class="certprev" data-act="zoomCert" data-lv="${lv}" data-open="${open?1:0}">
+        ${open?'':`<div class="certlock"><span>${IC.lock}${T('مغلقة','Locked')}</span></div>`}
+      </div>
+      <div class="zoomhint">${T('اضغط على الشهادة لتكبيرها','Tap the certificate to enlarge it')}</div>
+      <p class="certnote">${T('هذه هي الشهادة التي تسعى إليها، وتصدر عندما تكتمل كل الشروط أدناه.','This is the certificate you are working towards. It is issued when every condition below is complete.')}</p>
+      ${open? `<div class="certbtns">
+        <button class="btn rose" data-act="downloadCert" data-lv="${lv}">${T('تحميل PNG · A4','Download PNG · A4')}</button>
+        <button class="btn ghost" data-act="downloadCertPdf" data-lv="${lv}">${T('تحميل PDF · A4','Download PDF · A4')}</button>
+      </div>`:''}
+    </div>
+
+    ${conds.map(c=>`<div class="cond ${c.ok?'ok':''}">
+      <span>${T(c.ar,c.en)}</span>
+      <span class="st">${c.ok?IC.check:IC.lock} ${c.st}</span>
+    </div>`).join('')}
+
+    <div style="margin-top:16px">
+      <a class="btn ${open?'ghost':'primary'}" href="#/exam/${lv}">${T('ابدأ اختبار','Start the exam')} ${lv}</a>
+    </div>
+    <div class="seg" style="margin-top:16px">
+      ${LEVELS.map(l=>`<button class="${l.id===lv?'on':''}" data-act="certLv" data-v="${l.id}">${l.id}</button>`).join('')}
+    </div>
+  </section>`;
+}
+
+/* ---------- images (filled by build) ---------- */
+const IMG = window.__IMG__ || {};
+
+/* ---------- router ---------- */
+function render(){
+  const h = location.hash || '#/home';
+  const app = $('#app');
+  const parts = h.replace(/^#\/?/,'').split('/');
+  const root = parts[0]||'home';
+  let html='', nav='#/home';
+  if(root==='home'){ html=viewHome(); nav='#/home'; }
+  else if(root==='library'){ html=viewLibrary(); nav='#/library'; }
+  else if(root==='story'){ html=viewStory(parts[1]); nav='#/library'; }
+  else if(root==='read'){ html=viewReader(parts[1],parts[2]); nav='#/library'; }
+  else if(root==='vocab'){ html=viewVocab(); nav='#/vocab'; }
+  else if(root==='levels'){ html=viewLevels(); nav='#/levels'; }
+  else if(root==='sources'){ html=viewSources(); nav='#/library'; }
+  else if(root==='exam'){ html= parts[1]? viewExamRun(parts[1]) : viewExams(); nav='#/exam'; }
+  else if(root==='speak'){ html= parts[1]? viewSpeakScene(parts[1]) : viewSpeak(); nav='#/speak'; }
+  else if(root==='certs'){ html=viewCerts(); nav='#/certs'; }
+  else { html=viewHome(); }
+  const isReader = root==='read';
+  app.innerHTML = isReader? html : html + bottomnav(nav);
+  window.scrollTo(0,0);
+  if(isReader) markChapterRead(parts[1], parseInt(parts[2]||0,10));
+  if(root==='certs') mountCertPreview();
+  if(root==='speak' && parts[1]) spkStart(parts[1]);
+  if(root==='vocab'){ const i=$('#vocq'); if(i) i.addEventListener('input',e=>{ S.vocQ=e.target.value; save(); debounceVocab(); }); }
+}
+let vt;
+function debounceVocab(){ clearTimeout(vt); vt=setTimeout(()=>{ const h=location.hash; const q=S.vocQ||''; render(); const i=$('#vocq'); if(i){ i.value=q; i.focus(); i.setSelectionRange(q.length,q.length);} },260); }
+
+function markChapterRead(id,i){
+  const b=bookById(id); if(!b) return;
+  const k=readKey(b,i);
+  if(!S.read[k]){ S.read[k]=1; save(); }
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click', e=>{
+  const t = e.target.closest('[data-act]'); if(!t) return;
+  const act = t.dataset.act;
+  if(act==='go'){ location.hash = t.dataset.v; return; }
+  if(act==='lang'){ S.lang = S.lang==='ar'?'en':'ar'; save(); render(); return; }
+  if(act==='theme'){ S.theme = t.dataset.v; document.documentElement.dataset.theme=S.theme; save(); render(); return; }
+  if(act==='rename'){
+    sheet(T('اسمك','Your name'), `<p class="sub">${T('سيظهر في الترحيب وعلى الشهادة.','It appears in the greeting and on the certificate.')}</p>
+      <div class="searchbox" style="margin-top:10px"><input id="nm" value="${esc(S.name||'Amer')}" placeholder="Amer"></div>
+      <button class="btn primary" data-act="saverename">${T('حفظ','Save')}</button>`);
+    return;
+  }
+  if(act==='saverename'){ const v=$('#nm').value.trim()||'Amer'; S.name=v; save(); closeSheet(); render(); return; }
+  if(act==='closeSheet'){ closeSheet(); return; }
+  if(act==='vocfilter'){
+    const order=['A1','A2','B1','B2','C1','all'];
+    const i=order.indexOf(S.vocLv||currentLevel());
+    S.vocLv=order[(i+1)%order.length]; save(); render(); return;
+  }
+  if(act==='libseg'){ S.libSeg=t.dataset.v; save(); render(); return; }
+  if(act==='srcLv'){ S.srcLv=t.dataset.v; save(); render(); return; }
+  if(act==='certLv'){ S.certLv=t.dataset.v; save(); render(); return; }
+  if(act==='pickLevel'){
+    const v=t.dataset.v;
+    if(!lvOpen(v)){ toast(T('أكمل مستواك الحالي أولاً','Finish your current level first')); return; }
+    S.certLv=v; save(); location.hash='#/library'; return;
+  }
+  if(act==='lockedBook'){ toast(T('أكمل القصة السابقة لتفتح هذه','Finish the previous story to unlock this one')); return; }
+  if(act==='lockedLevel'){ toast(T('أكمل مستواك الحالي أولاً','Finish your current level first')); return; }
+  if(act==='saveword'){
+    const k=t.dataset.key; if(S.saved[k]) delete S.saved[k]; else S.saved[k]=1;
+    save(); render(); toast(S.saved[k]? T('تم الحفظ','Saved') : T('أُزيلت','Removed')); return;
+  }
+  if(act==='say'){
+    e.preventDefault();
+    if('speechSynthesis' in window){ const u=new SpeechSynthesisUtterance(t.dataset.w); u.lang='en-US'; u.rate=.9; speechSynthesis.cancel(); speechSynthesis.speak(u); }
+    return;
+  }
+  if(act==='listen'){
+    const b=bookById(t.dataset.book), i=parseInt(t.dataset.ch,10);
+    const pages=b.chapters[i].pages;
+    const bar=$('#audiobar');
+    if(!bar){ location.hash=`#/read/${b.id}/${i}`; setTimeout(()=>{ const bb=$('#audiobar'); if(bb){ bb.hidden=false; startAudio(pages,bb);} },120); return; }
+    bar.hidden=false; startAudio(pages,bar); return;
+  }
+  if(act==='audioplay'){
+    const bar=$('#audiobar'); const book=bar.closest('.reader');
+    const b=bookById(book.dataset.book), i=parseInt(book.dataset.ch,10);
+    if(speech.playing){ speech.stop(); t.innerHTML=IC.play; }
+    else startAudio(b.chapters[i].pages, bar);
+    return;
+  }
+  if(act==='audiospeed'){
+    speech.rate = speech.rate===0.75?1: speech.rate===1?1.25:0.75;
+    t.textContent='×'+speech.rate;
+    if(speech.playing){ const bar=$('#audiobar'); const book=bar.closest('.reader'); const b=bookById(book.dataset.book), i=parseInt(book.dataset.ch,10); startAudio(b.chapters[i].pages,bar); }
+    return;
+  }
+  if(act==='audioclose'){ speech.stop(); $('#audiobar').hidden=true; return; }
+  if(act==='exitReader'){ speech.stop(); location.hash='#/story/'+$('.reader').dataset.book; return; }
+  if(act==='readerMenu'){
+    const rd=$('.reader'); const b=bookById(rd.dataset.book), i=parseInt(rd.dataset.ch,10);
+    sheet(b.ar, `<p class="sub">${esc(b.chapters[i].en)}</p>
+      <div style="display:grid;gap:8px;margin-top:12px">
+        ${b.chapters.map((c,j)=>`<a class="opt ${j===i?'on':''}" href="#/read/${b.id}/${j}"><span class="k">${j+1}</span><span>${esc(c.ar)}</span></a>`).join('')}
+      </div>
+      <a class="btn ghost" style="margin-top:12px" href="#/story/${b.id}">${T('صفحة القصة','Story page')}</a>`);
+    return;
+  }
+  if(act==='chapterQuiz'){
+    const b=bookById(t.dataset.book), i=parseInt(t.dataset.ch,10);
+    const words=b.chapters[i].words;
+    const opts = words.map(w=>w.ar);
+    sheet(T('اسئلة الفصل','Chapter questions'), words.map((w,k)=>`
+      <div class="qcard" style="margin-bottom:10px">
+        <div class="qn">${T('ما معنى','What does')} <span class="en" style="font-size:16px;color:var(--text)">${esc(w.w)}</span> ?</div>
+        <div id="q${k}" style="margin-top:8px">${opts.map(o=>`<button type="button" class="opt" data-act="quizpick" data-q="${k}" data-ok="${o===w.ar?1:0}" data-o="${esc(o)}"><span class="k">•</span><span>${esc(o)}</span></button>`).join('')}</div>
+      </div>`).join(''));
+    return;
+  }
+  if(act==='quizpick'){
+    const ok=t.dataset.ok==='1';
+    t.classList.add(ok?'right':'wrong');
+    if(!ok){ const sib=t.parentElement.querySelectorAll('.opt'); sib.forEach(s=>{ if(s.dataset.ok==='1') s.classList.add('right'); }); }
+    return;
+  }
+  if(act==='pick'){
+    const card=t.closest('.qcard');
+    card.querySelectorAll('.opt').forEach(o=>o.classList.remove('on'));
+    t.classList.add('on');
+    return;
+  }
+  if(act==='downloadCert'){ e.preventDefault(); downloadCert(t.dataset.lv); return; }
+  if(act==='downloadCertPdf'){ e.preventDefault(); downloadCertPdf(t.dataset.lv); return; }
+  const sayEl = e.target.closest('[data-say]');
+  if(sayEl){ e.preventDefault(); spkSay(sayEl.dataset.say, parseFloat(sayEl.dataset.rate||'0.95')); return; }
+  const rtEl = e.target.closest('[data-retry]');
+  if(rtEl){ e.preventDefault(); spkRetryWord(rtEl.dataset.retry, rtEl); return; }
+  if(act==='spkAgain'){ e.preventDefault(); SPK=null; spkStart(t.dataset.v); return; }
+  if(act==='zoomCert'){ e.preventDefault(); openCertZoom(t.dataset.lv); return; }
+  if(act==='closeZoom'){ e.preventDefault(); const z=$('.certzoom'); if(z) z.remove(); document.body.style.overflow=''; return; }
+});
+
+function startAudio(pages, bar){
+  const now=$('#tnow'), tot=$('#ttot'), fill=bar.querySelector('.tline i'), pp=bar.querySelector('.pp');
+  const words=pages.join(' ').split(/\s+/).length;
+  tot.textContent = mmss(words/150*60/speech.rate);
+  pp.innerHTML = IC.pause;
+  speech.speak(pages, (p,el)=>{ fill.style.width=Math.round(p*100)+'%'; now.textContent=mmss(el); },
+    ()=>{ pp.innerHTML=IC.play; fill.style.width='100%'; });
+}
+
+/* exam submit */
+document.addEventListener('submit', e=>{
+  if(e.target.id!=='examform') return;
+  e.preventDefault();
+  const lv=e.target.dataset.lv, ex=EXAMS[lv];
+  let right=0;
+  ex.qs.forEach((q,i)=>{
+    const chosen=e.target.querySelector(`.opt.on[data-q="${i}"]`);
+    const card=e.target.querySelectorAll('.qcard')[i];
+    card.querySelectorAll('.opt').forEach(o=>{ o.disabled=true; });
+    if(chosen && +chosen.dataset.o===q.a){ right++; chosen.classList.add('right'); }
+    else { if(chosen) chosen.classList.add('wrong'); card.querySelectorAll('.opt').forEach(o=>{ if(+o.dataset.o===q.a) o.classList.add('right'); }); }
+  });
+  const pct=Math.round(right/ex.qs.length*100);
+  if(pct>examOf(lv)) S.exams[lv]=pct;
+  save();
+  const pass = pct>=ex.pass;
+  $('#examresult').innerHTML = `<div class="scorecard" style="margin-top:16px">
+    <div class="big">${pct}%</div>
+    <div class="lbl">${right} ${T('من','of')} ${ex.qs.length} ${T('صحيحة','correct')}</div>
+    <div style="margin-top:10px;font-weight:800;color:${pass?'#6f9f7f':'var(--rose)'}">${pass?T('ناجح 🎉','Passed 🎉'):T('لم تنجح هذه المرة','Not this time')}</div>
+    <a class="btn ${pass?'primary':'ghost'}" style="margin-top:14px" href="#/certs">${T('اذهب للشهادات','Go to certificates')}</a>
+  </div>`;
+  window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'});
+});
+
+/* boot */
+document.documentElement.dataset.theme = S.theme;
+window.addEventListener('hashchange', render);
+window.addEventListener('load', render);
+render();
 
 </script>
 </body>
