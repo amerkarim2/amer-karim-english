@@ -526,6 +526,21 @@ html[data-theme="light"] .reader{background:#100e16}
 .wod-a{color:var(--text-dim);font-size:13.5px;margin-top:4px}
 .wod-ex{direction:ltr;text-align:start;color:var(--text-mute);font-size:12.5px;margin-top:6px;font-family:Georgia,serif}
 .wod .btn{margin-top:12px;height:42px}
+.mehead{display:flex;align-items:center;gap:14px;background:linear-gradient(160deg,var(--card-2),var(--card));border:1px solid var(--line);border-radius:var(--r-lg);padding:16px;margin-top:12px}
+.meav{width:58px;height:58px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:var(--rose-soft);border:1px solid color-mix(in srgb,var(--rose) 34%,transparent);font-size:22px;font-weight:800;color:var(--cream);flex:0 0 auto}
+.meav img{width:100%;height:100%;object-fit:cover}
+.meinfo{flex:1;min-width:0}
+.meinfo b{display:block;font-size:18px}
+.meinfo span{display:block;color:var(--text-mute);font-size:12.5px;margin-top:3px}
+.mestreak{text-align:center;padding-inline-start:12px;border-inline-start:1px solid var(--line)}
+.mestreak b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
+.mestreak span{display:block;color:var(--text-mute);font-size:10.5px;margin-top:2px}
+.setrow.col{flex-direction:column;align-items:stretch;gap:8px}
+.setrow.col b{font-size:14px}
+.setrow.col .btn{align-self:flex-start}
+.setrow .hint{color:var(--text-mute);font-size:11.5px;line-height:1.6}
+.setrow i{font-style:normal;color:var(--text-mute);font-size:18px}
+a.setrow{text-decoration:none;color:inherit}
 
 </style>
 </head>
@@ -1432,7 +1447,7 @@ const CERT_MONTHS = ['January','February','March','April','May','June','July','A
 function certFacts(lv){
   const d = new Date();
   const books = doneBooks(lv), chapters = lvRead(lv), words = savedOf(lv).length, exam = examOf(lv);
-  const name = (S.name || 'Amer').trim();
+  const name = ((S.certName || S.name || 'Amer')).trim();
   let h = 0; const seed = name + lv + d.toISOString().slice(0,10);
   for(let i=0;i<seed.length;i++) h = (h*31 + seed.charCodeAt(i)) >>> 0;
   const id = 'AK-' + lv + '-' + d.getFullYear() + String(d.getMonth()+1).padStart(2,'0') + String(d.getDate()).padStart(2,'0')
@@ -2435,6 +2450,84 @@ function homeWeek(){
     </div>`;
 }
 
+/* ---------- profile ---------- */
+function viewMe(){
+  const lv = currentLevel();
+  const st = moreState();
+  const initial = (S.name||'A').trim()[0].toUpperCase();
+  return `<section class="screen">
+    ${topbar()}
+    <div class="mehead">
+      <div class="meav">${S.photo? `<img src="${S.photo}" alt="">` : `<span>${esc(initial)}</span>`}</div>
+      <div class="meinfo">
+        <b>${esc(S.name||'Amer')}</b>
+        <span>${lv} · ${T(lvl(lv).ar,lvl(lv).en)}</span>
+      </div>
+      <div class="mestreak"><b>${streak()}</b><span>${T('يوم متتالي','day streak')}</span></div>
+    </div>
+
+    <div class="setgrp">
+      <div class="setrow col">
+        <b>${T('الاسم الذي ننادي به','The name we call you')}</b>
+        <input class="tin" id="mefirst" value="${esc(S.name||'Amer')}" autocomplete="off">
+        <button class="btn ghost sm" data-act="saveMeName">${T('حفظ الاسم','Save name')}</button>
+      </div>
+      <div class="setrow col">
+        <b>${T('الاسم الذي يظهر على الشهادة','The name on your certificate')}</b>
+        <input class="tin" id="mecert" dir="ltr" value="${esc(S.certName||S.name||'Amer')}" autocomplete="off">
+        <span class="hint">${T('بحروف إنجليزية، بالطريقة التي تفضلها. الشهادة تُطبع بالحروف الإنجليزية فقط.','In English letters, the way you like it. The certificate prints in English only.')}</span>
+        <button class="btn ghost sm" data-act="saveMeCert">${T('حفظ اسم الشهادة','Save certificate name')}</button>
+      </div>
+      <div class="setrow">
+        <div><b>${T('صورتك','Your photo')}</b><span>${T('تُحفظ على هذا الجهاز مع تقدّمك.','Saved on this device with your progress.')}</span></div>
+        <button class="btn ghost sm" data-act="pickPhoto">${T('أضف صورة','Add photo')}</button>
+      </div>
+    </div>
+    <input type="file" id="mephoto" accept="image/*" style="display:none">
+
+    <div class="sechead"><span class="pill">${T('على هذا الجهاز','On this device')}</span><span class="muted">${T('بدون حساب','No account')}</span></div>
+    <p class="spknote">${T('تقدّمك محفوظ على هذا الجهاز من أول لحظة. لا نطلب بريدًا ولا كلمة سر، ولا شيء يخرج من هاتفك.','Your progress is saved on this device from the first moment. No email, no password, and nothing leaves your phone.')}</p>
+
+    <div class="setgrp" style="margin-top:14px">
+      <a class="setrow" href="#/stats"><div><b>${T('إحصائياتك','Your stats')}</b><span>${T('شاراتك وطريقك','Badges and your path')}</span></div><i>‹</i></a>
+      <a class="setrow" href="#/certs"><div><b>${T('شهاداتك','Certificates')}</b><span>${T('شهادة كل مستوى','One certificate per level')}</span></div><i>‹</i></a>
+      <a class="setrow" href="#/settings"><div><b>${T('الإعدادات','Settings')}</b><span>${T('المظهر والهدف والصوت','Theme, goal and sound')}</span></div><i>‹</i></a>
+    </div>
+  </section>`;
+}
+
+function meSaveName(){
+  const v = ($('#mefirst')?.value||'').trim();
+  if(!v) return;
+  S.name = v; save(); toast(T('تم حفظ الاسم','Name saved')); render();
+}
+function meSaveCert(){
+  const v = ($('#mecert')?.value||'').replace(/[^\x20-\x7E]/g,'').trim();
+  if(!v) return;
+  S.certName = v; save(); toast(T('تم حفظ اسم الشهادة','Certificate name saved')); render();
+}
+function mePickPhoto(){
+  const inp = $('#mephoto'); if(!inp) return;
+  inp.click();
+  inp.onchange = ()=>{
+    const f = inp.files && inp.files[0]; if(!f) return;
+    const fr = new FileReader();
+    fr.onload = ()=>{
+      const img = new Image();
+      img.onload = ()=>{
+        const c = document.createElement('canvas');
+        const s = 220 / Math.min(img.width, img.height);
+        c.width = Math.round(img.width*s); c.height = Math.round(img.height*s);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        try{ S.photo = c.toDataURL('image/jpeg', 0.82); save(); render(); toast(T('تمت إضافة الصورة','Photo added')); }
+        catch(e){ toast(T('الصورة كبيرة','Image too large')); }
+      };
+      img.src = fr.result;
+    };
+    fr.readAsDataURL(f);
+  };
+}
+
 /* ===== Amer Karim — app ===== */
 const $  = (s,r=document)=>r.querySelector(s);
 const $$ = (s,r=document)=>[...r.querySelectorAll(s)];
@@ -2581,7 +2674,7 @@ function topbar(){
         <button class="${S.theme==='light'?'on':''}" data-act="theme" data-v="light" aria-label="light">${IC.sun}</button>
         <button class="${S.theme==='dark'?'on':''}" data-act="theme" data-v="dark" aria-label="dark">${IC.moon}</button>
       </div>
-      <button class="chip avatar" data-act="rename" title="${esc(S.name)}">${esc((S.name||'A').trim()[0].toUpperCase())}</button>
+      <button class="chip avatar" data-act="go" data-v="#/me" title="${esc(S.name)}">${esc((S.name||'A').trim()[0].toUpperCase())}</button>
       <button class="chip lvl" data-act="go" data-v="#/levels">${cur}</button>
     </div>
   </header>`;
@@ -3025,6 +3118,7 @@ function render(){
   else if(root==='drill'){ html=viewDrill(); nav='#/vocab'; }
   else if(root==='review'){ html=viewReview(); nav='#/vocab'; }
   else if(root==='challenge'){ html=viewChallenge(); nav='#/vocab'; }
+  else if(root==='me'){ html=viewMe(); nav='#/home'; }
   else if(root==='stats'){ html=viewStats(); nav='#/home'; }
   else if(root==='settings'){ html=viewSettings(); nav='#/home'; }
   else if(root==='speak'){ html= parts[1]? viewSpeakScene(parts[1]) : viewSpeak(); nav='#/speak'; }
@@ -3148,6 +3242,9 @@ document.addEventListener('click', e=>{
   if(sayEl){ e.preventDefault(); spkSay(sayEl.dataset.say, parseFloat(sayEl.dataset.rate||'0.95')); return; }
   const rtEl = e.target.closest('[data-retry]');
   if(rtEl){ e.preventDefault(); spkRetryWord(rtEl.dataset.retry, rtEl); return; }
+  if(act==='saveMeName'){ e.preventDefault(); meSaveName(); return; }
+  if(act==='saveMeCert'){ e.preventDefault(); meSaveCert(); return; }
+  if(act==='pickPhoto'){ e.preventDefault(); mePickPhoto(); return; }
   if(act==='quizAgain'){ e.preventDefault(); render(); return; }
   if(act==='setGoal'){ e.preventDefault(); S.goal=+t.dataset.v; save(); render(); return; }
   if(act==='toggleSound'){ e.preventDefault(); S.sound=!S.sound; save(); render(); return; }
