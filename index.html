@@ -2596,6 +2596,7 @@ function viewSettings(){
 
 /* ---------- home additions ---------- */
 function homePlan(){
+  moreState();
   const lv = currentLevel();
   const books = booksOf(lv);
   const nextBook = books.find(b=>!bookDone(b)) || books[0];
@@ -2626,6 +2627,7 @@ function homeWord(){
 }
 
 function homeWeek(){
+  moreState();
   const days = [];
   for(let i=6;i>=0;i--){ const k=dayShift(i); days.push({k, m:S.days[k]||0, d:new Date(k).getDate()}); }
   const max = Math.max(10, ...days.map(d=>d.m));
@@ -3293,6 +3295,7 @@ const IMG = window.__IMG__ || {};
 
 /* ---------- router ---------- */
 function render(){
+  moreState();
   const h = location.hash || '#/home';
   const app = $('#app');
   const parts = h.replace(/^#\/?/,'').split('/');
