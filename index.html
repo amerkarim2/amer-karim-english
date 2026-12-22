@@ -319,8 +319,13 @@ html[data-theme="light"] .reader{background:#100e16}
 .cond.ok{background:color-mix(in srgb, var(--a2) 18%, var(--paper))}
 .cond.ok .st{color:#4f7a5f}
 .cond svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2.2}
-.certprev{position:relative;background:#fdfbf4;border-radius:10px;overflow:hidden;box-shadow:0 16px 34px -24px rgba(0,0,0,.7);line-height:0}
+.certprev{cursor:zoom-in;position:relative;background:#fdfbf4;border-radius:10px;overflow:hidden;box-shadow:0 16px 34px -24px rgba(0,0,0,.7);line-height:0}
 .certprev canvas{border-radius:10px}
+.certzoom{position:fixed;inset:0;z-index:200;background:rgba(10,9,14,.94);display:flex;flex-direction:column;padding:10px 10px calc(10px + env(safe-area-inset-bottom))}
+.certzoom .zbar{display:flex;align-items:center;justify-content:space-between;color:#f4efe6;padding:4px 6px 10px;font-size:14px}
+.certzoom .zx{width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.1);color:#f4efe6;display:grid;place-items:center;font-size:15px}
+.certzoom .zbody{flex:1;overflow:auto;display:flex;align-items:flex-start;justify-content:center}
+.certzoom .zcanvas{width:100%;max-width:1100px;border-radius:6px;overflow:hidden;box-shadow:0 30px 60px -30px #000}
 .certbtns{display:flex;gap:9px;margin-top:12px}
 .certbtns .btn{flex:1;justify-content:center}
 .certnote{color:var(--paper-dim);font-size:12.8px;line-height:1.7;margin:12px 2px 2px}
@@ -1653,7 +1658,7 @@ function viewCerts(){
 
     <div class="certwrap">
       <div class="hd"><span>${T('شهادة','Certificate')} ${lv}</span><span style="color:#8b7f6e;font-size:12.5px">${open?T('صادرة','Issued'):T('مغلقة','Locked')}</span></div>
-      <div class="certprev" data-lv="${lv}" data-open="${open?1:0}">
+      <div class="certprev" data-act="zoomCert" data-lv="${lv}" data-open="${open?1:0}">
         ${open?'':`<div class="certlock"><span>${IC.lock}${T('مغلقة','Locked')}</span></div>`}
       </div>
       <p class="certnote">${T('هذه هي الشهادة التي تسعى إليها، وتصدر عندما تكتمل كل الشروط أدناه.','This is the certificate you are working towards. It is issued when every condition below is complete.')}</p>
@@ -1808,6 +1813,8 @@ document.addEventListener('click', e=>{
   }
   if(act==='downloadCert'){ e.preventDefault(); downloadCert(t.dataset.lv); return; }
   if(act==='downloadCertPdf'){ e.preventDefault(); downloadCertPdf(t.dataset.lv); return; }
+  if(act==='zoomCert'){ e.preventDefault(); openCertZoom(t.dataset.lv); return; }
+  if(act==='closeZoom'){ e.preventDefault(); const z=$('.certzoom'); if(z) z.remove(); document.body.style.overflow=''; return; }
 });
 
 function startAudio(pages, bar){
@@ -2260,6 +2267,27 @@ function mountCertPreview(){
   };
   if(document.fonts && document.fonts.ready){ document.fonts.ready.then(()=>setTimeout(draw, 30)); }
   else draw();
+}
+
+function openCertZoom(lv){
+  const old = $('.certzoom'); if(old) old.remove();
+  const open = CONDS(lv).every(c=>c.ok);
+  const z = document.createElement('div');
+  z.className = 'certzoom';
+  z.innerHTML = '<div class="zbar"><b>' + T('شهادة','Certificate') + ' ' + lv + '</b>'
+    + '<button class="zx" data-act="closeZoom" aria-label="close">✕</button></div>'
+    + '<div class="zbody"><div class="zcanvas"></div></div>';
+  document.body.appendChild(z);
+  document.body.style.overflow = 'hidden';
+  const draw = ()=>{
+    const box = $('.zcanvas', z);
+    const W = Math.min(2200, Math.max(900, Math.round((box.clientWidth || 340) * 2)));
+    const cv = certCanvas(W, lv, { locked: !open });
+    cv.style.width = '100%'; cv.style.height = 'auto'; cv.style.display = 'block';
+    box.innerHTML = ''; box.appendChild(cv);
+  };
+  certReady().then(()=>setTimeout(draw, 30));
+  z.addEventListener('click', ev=>{ if(ev.target === z) { z.remove(); document.body.style.overflow=''; } });
 }
 
 </script>
